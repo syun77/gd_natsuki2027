@@ -7,7 +7,8 @@ from uuid import uuid4
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from runner import HERE, PROJECT, fingerprint, input_tape
+from runner import HERE, PROJECT, fingerprint
+from routes import OPENING, ROUTES, input_tape
 
 
 async def verify():
@@ -23,7 +24,16 @@ async def verify():
             assert not result.isError, result.content
             return result.structuredContent
 
-        assert (await call("catalog"))["available"]
+        async def completed(key):
+            async with asyncio.timeout(100):
+                while (await call("status", **key))["state"] in ("queued", "preparing", "running", "finalizing"):
+                    await asyncio.sleep(0.2)
+            report = await call("report", **key)
+            assert report["state"] == "completed" and report["gameplay"] == "pass", report
+            return report
+
+        catalog = await call("catalog")
+        assert catalog["available"] and "sprint_clear" in catalog["scenarios"]
         args = dict(request_id=uuid4().hex, scenario="sprint_opening", profile="logic", repeat=3)
         for invalid in ({"repeat": 11}, {"script": "x"}, {"scenario": "unknown"}):
             assert (await client.call_tool("playtest_start", {**args, **invalid})).isError
@@ -34,11 +44,7 @@ async def verify():
         assert (await client.call_tool("playtest_start", {**args, "repeat": 2})).isError
         other = await call("start", **{**args, "request_id": uuid4().hex})
         await call("cancel", run_id=other["run_id"])
-        async with asyncio.timeout(100):
-            while (await call("status", **key))["state"] in ("queued", "preparing", "running", "finalizing"):
-                await asyncio.sleep(0.2)
-        report = await call("report", **key)
-        assert report["state"] == "completed" and report["gameplay"] == "pass", report
+        report = await completed(key)
         assert len(report["trials"]) == 3
         assert (await call("status", run_id=other["run_id"]))["state"] == "canceled"
         reference = report["trials"][0]["events"]
@@ -46,7 +52,7 @@ async def verify():
             assert trial["events"] == reference and trial["stable_ticks"] >= 12
             assert [e["event"] for e in reference] == ["start", "ring_attached", "jump_detached", "upper_landing"]
             tape = await call("artifact", **key, trial=trial["trial"], artifact_id="inputs")
-            assert base64.b64decode(tape["data"]) == input_tape(42)
+            assert base64.b64decode(tape["data"]) == input_tape(42, OPENING)
         text = ""
         cursor = 0
         while cursor is not None:
@@ -69,6 +75,31 @@ async def verify():
                 assert state in ("running", "finalizing"), state
                 await asyncio.sleep(0.05)
         print("PASS", init.protocolVersion, reference, "3 trials", samples[-1]["position"])
+        reference_run = None
+        for fps, repeat in [(60, 3), (30, 1), (144, 1)]:
+            job = await call("start", scenario="sprint_clear", profile="logic", request_id=uuid4().hex,
+                             repeat=repeat, fixed_fps=fps)
+            key = {"run_id": job["run_id"]}
+            print("sprint_clear", fps, job["run_id"], flush=True)
+            report = await completed(key)
+            assert len(report["trials"]) == repeat
+            for trial in report["trials"]:
+                result = trial["result"]
+                assert result["cleared"] and not result["debug"] and result["caption"] == "STAGE CLEAR!"
+                assert 0 < result["elapsed"] < 180 and result["bonus"] == 1000
+                assert trial["exit_tick"] < trial["tick"]
+                events = trial["events"]
+                assert [event["event"] for event in events[4:]] == [
+                    "first_climb", "spike_crossing", "box_corridor", "moving_platforms",
+                    "high_rings", "final_shaft", "goal_ledge", "exit_entered", "stage_clear"]
+                # Door-close audio finishes in wall time. Compare through trigger entry.
+                route = (events[:-1], result["elapsed"], result["score"], trial["lives"])
+                if reference_run is None:
+                    reference_run = route
+                assert reference_run == route
+            tape = await call("artifact", **key, trial=1, artifact_id="inputs")
+            assert base64.b64decode(tape["data"]) == input_tape(42, ROUTES["sprint_clear"])
+            print("PASS", fps, repeat, result, flush=True)
     assert before == fingerprint(PROJECT)
 
 

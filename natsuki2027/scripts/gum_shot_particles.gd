@@ -1,4 +1,5 @@
 extends Node2D
+const Dots = preload("res://scripts/gum_particle_textures.gd")
 ## Distance-sampled shot residue. All positions and velocities are world-space.
 const Settings = preload("res://scripts/game_settings.gd")
 const MAX_PARTICLES := 64
@@ -89,15 +90,23 @@ func _appearance(particle: Dictionary) -> Vector2:
 	return Vector2(lerpf(1.0, 0.25, progress), minf(particle.age / 0.02, 1.0) * pow(1.0 - progress, 1.5) * settings.gum_particle_opacity)
 
 func _draw() -> void:
-	for particle in particles:
-		var appearance := _appearance(particle)
-		draw_circle(to_local(particle.position), particle.radius * appearance.x, Color(particle.color, appearance.y), true, -1.0, true)
+	_draw_particles(self, false)
 
 func _draw_halos() -> void:
+	_draw_particles(halo, true)
+
+func _draw_particles(canvas: Node2D, glowing: bool) -> void:
+	# Keep enough space for the largest additive halo at the viewport edge.
+	var view := (get_canvas_transform().affine_inverse() * get_viewport_rect()).grow(5.0)
 	for particle in particles:
+		if not view.has_point(particle.position):
+			continue
 		var appearance := _appearance(particle)
-		for layer in range(3, 0, -1):
-			halo.draw_circle(halo.to_local(particle.position), (particle.radius + layer) * appearance.x, Color(1.0, 0.45, 0.72, appearance.y * 0.045), true, -1.0, true)
+		var point := canvas.to_local(particle.position)
+		if glowing:
+			Dots.halo(canvas, point, (particle.radius + 3.0) * appearance.x, appearance.y)
+		else:
+			Dots.dot(canvas, point, particle.radius * appearance.x, Color(particle.color, appearance.y))
 
 func replay_particles() -> Array:
 	var circles: Array = []

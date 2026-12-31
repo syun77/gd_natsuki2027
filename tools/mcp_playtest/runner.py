@@ -1,4 +1,4 @@
-"""Isolated Godot 4.8 sprint opening runs. No game file is modified in place."""
+"""Isolated Godot 4.8 Time Attack runs. No game file is modified in place."""
 import base64
 import fcntl
 import hashlib
@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import tempfile
@@ -15,6 +14,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 from uuid import uuid4
+
+from metrics import analyze, combine, launch_options
+from routes import ACTIONS, ROUTES, input_tape
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1] / "natsuki2027"
@@ -24,20 +26,9 @@ ROOT = Path(tempfile.gettempdir()).resolve() / f"natsuki-playtest-{os.getuid()}"
 TERMINAL = {"failed", "completed", "timed_out", "canceled"}
 ARTIFACTS = {"inputs": "inputs.bin", "events": "events.jsonl", "summary": "summary.json",
              "engine_log": "console.txt", "manifest": "manifest.json"}
-ACTIONS = ("move_left", "move_right", "aim_left", "aim_right", "aim_up", "aim_down", "jump", "gum_action")
-# Run, brake underneath (9,16), fire up, build tension, kick, brake on the ledge.
-OPENING = [(34, "move_right"), (12, ""), (1, "aim_up gum_action"), (2, "aim_up"),
-           (25, ""), (10, "move_right"), (1, "move_right jump"), (53, "move_right"), (24, "")]
 
 
-def input_tape(seed, spans=OPENING):
-    data = bytearray(struct.pack("<4sII", b"NS01", 60, seed))
-    for duration, names in spans:
-        keys = names.split()
-        if not set(keys).issubset(ACTIONS):
-            raise ValueError("Unknown input")
-        data.extend(struct.pack("<I8f", duration, *(key in keys for key in ACTIONS)))
-    return bytes(data)
+RENDER_ARTIFACTS = {"frames": "frames.csv", "metrics": "metrics.json"}
 
 
 def fingerprint(source, destination=None):
@@ -99,17 +90,18 @@ class Run:
         if self.stop.is_set():
             raise Canceled
 
-    def launch(self, home, project, folder, *args):
+    def launch(self, home, project, folder, *args, rss=None):
         self.check_stop()
         home.mkdir()
         env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / ".local/share"),
                    XDG_CONFIG_HOME=str(home / ".config"), XDG_CACHE_HOME=str(home / ".cache"))
-        command = [GODOT, "--headless", "--path", str(project), "--log-file", str(folder / "engine.log"), *args]
+        command = [GODOT, "--path", str(project), "--log-file", str(folder / "engine.log"), *args]
         capture = folder / "console.txt"
         with capture.open("w") as stream:
             proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=stream,
                                     stderr=subprocess.STDOUT, env=env)
             deadline = time.monotonic() + 300
+            next_sample = time.monotonic() + 1
             try:
                 with capture.open(errors="replace") as reader:
                     while proc.poll() is None:
@@ -117,6 +109,13 @@ class Run:
                             raise Canceled
                         if time.monotonic() > deadline:
                             raise TimeoutError("Godot exceeded 300s")
+                        if rss is not None and time.monotonic() >= next_sample:
+                            next_sample += 1
+                            try:
+                                rss.append(int(subprocess.check_output(
+                                    ["ps", "-o", "rss=", "-p", str(proc.pid)], stderr=subprocess.DEVNULL, timeout=1)))
+                            except (OSError, ValueError, subprocess.SubprocessError):
+                                pass
                         for line in reader:
                             if line.startswith("PLAYTEST "):
                                 self.update(progress=json.loads(line[9:]))
@@ -149,7 +148,7 @@ class Run:
                     self.play(Path(work), version)
                 self.check_stop()
                 passed = all(trial["gameplay"] == "pass" for trial in self.details["trials"])
-                self.update(state="completed", gameplay="pass" if passed else "fail")
+                self.update(state="completed", gameplay="pass" if passed else "fail", **combine(self.details["trials"]))
         except Canceled:
             self.update(state="canceled")
         except TimeoutError as error:
@@ -163,15 +162,21 @@ class Run:
         source_hash = fingerprint(PROJECT, project)
         if fingerprint(PROJECT) != source_hash:
             raise RuntimeError("Project changed while copying")
-        shutil.copyfile(HERE / "opening.gd", project / "opening.gd")
+        scripts = ("playtest.gd", "frame_meter.gd")
+        for script in scripts:
+            shutil.copyfile(HERE / script, project / script)
+        runner_hash = hashlib.sha256(b"".join((project / name).read_bytes() for name in scripts)).hexdigest()
         config = project / "project.godot"
         original = config.read_text()
         # Import before loading the custom theme, whose font cache isn't copied.
         theme = 'theme/custom="res://resources/debug_theme.tres"'
         config.write_text(original.replace(theme, ""))
-        warnings = self.launch(work / "import", project, self.directory, "--import")
+        warnings = self.launch(work / "import", project, self.directory, "--headless", "--import")
         self.update(import_warnings=warnings)
-        tape = input_tape(options["seed"])
+        scenario = options["scenario"]
+        profile = options["profile"]
+        flags = launch_options(profile, options.get("fixed_fps"))
+        tape = input_tape(options["seed"], ROUTES[scenario])
         for trial in range(1, options["repeat"] + 1):
             self.check_stop()
             folder = self.directory / str(trial)
@@ -184,15 +189,22 @@ class Run:
             (folder / "inputs.bin").write_bytes(tape)
             save(folder / "manifest.json", {**options, "engine": version, "project_sha256": source_hash,
                  "input_sha256": hashlib.sha256(tape).hexdigest(), "actions": ACTIONS,
-                 "runner_sha256": hashlib.sha256((project / "opening.gd").read_bytes()).hexdigest(),
-                 "physics_hz": 60, "route": "opening-v1", "trial": trial})
+                 "runner_sha256": runner_hash,
+                 "physics_hz": 60, "route": scenario + "-v1", "trial": trial})
             self.update(state="running", trial=trial, progress=None)
-            notices = self.launch(home, project, folder, "--fixed-fps", str(options["fixed_fps"]),
-                                  "--script", "res://opening.gd", "--", str(user), str(folder))
+            rss = [] if profile != "logic" else None
+            notices = self.launch(home, project, folder, *flags, "--script", "res://playtest.gd",
+                                  "--", str(user), str(folder), scenario, profile, rss=rss)
             result = json.loads((folder / "summary.json").read_text())
             if result["gameplay"] not in ("pass", "fail") or not (folder / "events.jsonl").stat().st_size:
                 raise RuntimeError("Missing trial observations")
-            result.update(trial=trial, warnings=notices, artifacts=list(ARTIFACTS))
+            files = list(ARTIFACTS)
+            if rss is not None:
+                stats = analyze(folder, result, profile, rss)
+                save(folder / "metrics.json", stats)
+                result["metrics"] = {k: v for k, v in stats.items() if k != "sections"}
+                files.extend(RENDER_ARTIFACTS)
+            result.update(trial=trial, warnings=notices, artifacts=files)
             self.update(trials=[*self.details["trials"], result], progress=result["events"][-1] if result["events"] else None)
         self.update(state="finalizing")
 
@@ -262,7 +274,7 @@ class Manager:
 def artifact(run_id, trial, artifact_id, cursor):
     if not re.fullmatch("[0-9a-f]{32}", run_id) or not 1 <= trial <= 10:
         raise ValueError("Invalid run or trial")
-    path = ROOT / run_id / str(int(trial)) / ARTIFACTS[artifact_id]
+    path = ROOT / run_id / str(int(trial)) / (ARTIFACTS | RENDER_ARTIFACTS)[artifact_id]
     with path.open("rb") as stream:
         stream.seek(int(cursor))
         data = stream.read(49152)

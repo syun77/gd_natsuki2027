@@ -6,6 +6,7 @@ const BURST = preload("res://assets/effects/checkpoint_activate.png")
 const FPS := 30.0
 const LOOP_SECONDS := 2.0
 const BURST_SECONDS := 0.8
+var stage_clock: RefCounted
 var loop_elapsed := 0.0
 var burst_elapsed := 0.0
 var burst_playing := false
@@ -38,7 +39,13 @@ func activate(animate: bool) -> void:
 	idle.visible = not animate
 
 func _process(delta: float) -> void:
-	loop_elapsed = fposmod(loop_elapsed + delta, LOOP_SECONDS)
+	advance_visual(delta)
+
+func advance_visual(delta: float) -> void:
+	if stage_clock != null and idle.texture == IDLE:
+		loop_elapsed = stage_clock.checkpoint_phase
+	else:
+		loop_elapsed = fposmod(loop_elapsed + delta, LOOP_SECONDS)
 	idle.frame = mini(int(loop_elapsed * FPS), 59)
 	if burst_playing:
 		burst_elapsed += delta

@@ -3,6 +3,7 @@ extends SceneTree
 const ACTIONS := [&"move_left", &"move_right", &"aim_left", &"aim_right",
 	&"aim_up", &"aim_down", &"jump", &"gum_action"]
 const RING := Vector2i(9, 16)
+const OPENING_TICKS := 162
 const SCENE := "res://scenes/game_time_attack.tscn"
 
 class TickHook extends Node:
@@ -18,17 +19,32 @@ enum Phase { APPROACH, ATTACHED, AIRBORNE, LANDED, DONE }
 var phase := Phase.APPROACH
 var active := false
 var events: Array[Dictionary] = []
-var samples := PackedStringArray()
+var samples: Array[Dictionary] = []
+const FrameMeter = preload("res://frame_meter.gd")
+var meter: FrameMeter
 var stable_ticks := 0
 var output: String
+var full_run := false
+var section := 0
+var exit_tick := -1
+const SECTIONS := {832: "first_climb", 2176: "spike_crossing", 3776: "box_corridor",
+	4416: "moving_platforms", 5248: "high_rings", 6890: "final_shaft", 7072: "goal_ledge"}
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 2 or OS.get_user_data_dir().simplify_path() != args[0] or Engine.physics_ticks_per_second != 60:
+	if args.size() != 4 or OS.get_user_data_dir().simplify_path() != args[0] or Engine.physics_ticks_per_second != 60:
 		push_error("Unexpected user directory or physics frequency")
 		quit(2)
 		return
 	output = args[1]
+	full_run = args[2] == "sprint_clear"
+	if args[3] != "logic":
+		if DisplayServer.get_name() == "headless":
+			push_error("Graphical playtest requires a display")
+			quit(2)
+			return
+		meter = FrameMeter.new(root, args[3])
+		RenderingServer.frame_post_draw.connect(record_frame)
 	var file := FileAccess.open(output + "/inputs.bin", FileAccess.READ)
 	if not file or file.get_buffer(4).get_string_from_ascii() != "NS01" or file.get_32() != 60:
 		push_error("Invalid input header")
@@ -38,7 +54,7 @@ func _initialize() -> void:
 	while file.get_position() < file.get_length():
 		var duration := file.get_32()
 		var values := file.get_buffer(32).to_float32_array()
-		if duration < 1 or duration + tape.size() > 600 or values.size() != ACTIONS.size():
+		if duration < 1 or duration + tape.size() > 10800 or values.size() != ACTIONS.size():
 			push_error("Invalid input span")
 			quit(2)
 			return
@@ -54,6 +70,7 @@ func start() -> void:
 	game = current_scene
 	for priority in [-100, 100]:
 		var hook := TickHook.new()
+		hook.process_mode = Node.PROCESS_MODE_ALWAYS
 		hook.process_physics_priority = priority
 		hook.callback = drive if priority < 0 else observe
 		root.add_child(hook)
@@ -64,10 +81,12 @@ func drive() -> void:
 	if phase == Phase.DONE:
 		return
 	frames += 1
-	if not is_instance_valid(game) or current_scene != game or frames > 600:
-		finish("scene_changed" if frames <= 600 else "entrance_timeout")
+	if not is_instance_valid(game) or current_scene != game:
+		finish("scene_changed")
 		return
 	if game.entrance.active:
+		if frames > 600:
+			finish("entrance_timeout")
 		return
 	tick += 1
 	if tick >= tape.size():
@@ -86,6 +105,13 @@ func drive() -> void:
 			else:
 				Input.action_release(ACTIONS[i])
 
+	if meter:
+		meter.begin_step()
+
+func record_frame() -> void:
+	if active and exit_tick < 0:
+		meter.sample(tick, section)
+
 func point(v: Vector2) -> Array:
 	return [v.x, v.y]
 
@@ -97,11 +123,13 @@ func mark(name: String) -> void:
 func observe() -> void:
 	if not active:
 		return
+	if meter:
+		meter.end_step()
 	var player = game.player
 	var gum = game.gum
 	var connected: bool = gum.connected()
 	var pos: Vector2 = player.position
-	samples.append(JSON.stringify({
+	samples.append({
 		"tick": tick, "position": point(pos), "velocity": point(player.velocity),
 		"external": point(player.external_velocity), "floor": player.is_on_floor(),
 		"gum": gum.State.keys()[gum.state], "tension": gum.tension,
@@ -109,10 +137,22 @@ func observe() -> void:
 		"endpoint": point(gum.endpoint()) if connected else null,
 		"path_length": gum.path.length if connected else 0.0,
 		"elapsed": game.elapsed, "lives": game.lives_remaining, "score": game.score
-	}))
-	if game.debug_checkpoint_used or game.dying or game.game_over or game.restarting:
-		finish("invalid_progress")
+	})
+	if game.debug_checkpoint_used:
+		finish("debug_checkpoint")
 		return
+	if game.game_over:
+		finish("time_up" if game.elapsed >= game.TIME_LIMIT else "game_over")
+		return
+	if game.dying or game.restarting:
+		finish("death" if game.dying else "restart")
+		return
+	if tick >= OPENING_TICKS and full_run:
+		observe_course(pos)
+		return
+	observe_opening(player, gum, pos, connected)
+
+func observe_opening(player, gum, pos: Vector2, connected: bool) -> void:
 	if tick == 0:
 		mark("start")
 	if connected and phase != Phase.ATTACHED:
@@ -143,8 +183,38 @@ func observe() -> void:
 			finish("lost_platform")
 			return
 		stable_ticks += 1
-	if tick == tape.size() - 1:
-		finish("pass" if stable_ticks >= 12 and player.velocity.length() < 1 else "unstable_landing")
+	if tick == OPENING_TICKS - 1:
+		if stable_ticks < 12 or player.velocity.length() >= 1:
+			finish("unstable_landing")
+		elif not full_run:
+			finish("pass")
+
+func observe_course(pos: Vector2) -> void:
+	if section < SECTIONS.size():
+		var boundary: int = SECTIONS.keys()[section]
+		if pos.x >= boundary:
+			mark(SECTIONS[boundary])
+			section += 1
+	if game.exit_door.started and exit_tick < 0:
+		exit_tick = tick
+		mark("exit_entered")
+	if game.cleared:
+		var result: Dictionary = game.result_data
+		var panel = game.get_node_or_null("HUD/ClearResults")
+		if section != SECTIONS.size() or exit_tick < 0 or game.exit_door.active:
+			finish("incomplete_route")
+		elif not result.get("cleared", false) or result.get("debug", true) or result.elapsed >= game.TIME_LIMIT:
+			finish("invalid_result")
+		elif panel == null or panel.data != result or result.caption != "STAGE CLEAR!":
+			finish("invalid_result")
+		else:
+			mark("stage_clear")
+			finish("pass")
+	elif meter == null and game.exit_door.active and game.exit_door.elapsed >= game.exit_door.TOTAL_TIME:
+		# The dummy audio driver runs on wall time even in fixed-FPS playback.
+		OS.delay_msec(10)
+	elif tick == tape.size() - 1:
+		finish("missed_exit")
 
 func finish(reason: String) -> void:
 	phase = Phase.DONE
@@ -152,15 +222,28 @@ func finish(reason: String) -> void:
 	for action in ACTIONS:
 		Input.action_release(action)
 	var log_file := FileAccess.open(output + "/events.jsonl", FileAccess.WRITE)
-	log_file.store_string("\n".join(samples) + "\n")
+	for sample in samples:
+		log_file.store_line(JSON.stringify(sample))
 	log_file.close()
 	var result := FileAccess.open(output + "/summary.json", FileAccess.WRITE)
-	result.store_string(JSON.stringify({"gameplay": "pass" if reason == "pass" else "fail",
-		"reason": reason, "tick": tick, "events": events, "stable_ticks": stable_ticks}))
+	var summary := {"gameplay": "pass" if reason == "pass" else "fail",
+		"reason": reason, "tick": tick, "events": events, "stable_ticks": stable_ticks}
+	if meter:
+		summary["display"] = meter.save(output, reason)
+		summary["sections"] = ["opening"] + SECTIONS.values()
+	if full_run and is_instance_valid(game):
+		summary["result"] = game.result_data
+		summary["lives"] = game.lives_remaining
+		summary["exit_tick"] = exit_tick
+		if section < SECTIONS.size():
+			summary["next_section"] = SECTIONS.values()[section]
+	result.store_string(JSON.stringify(summary))
 	result.close()
 	call_deferred("shutdown")
 
 func shutdown() -> void:
+	if meter:
+		await create_timer(3.0, true).timeout
 	# Fixed FPS can finish before the dummy audio mixer releases its playbacks.
 	unload_current_scene()
 	root.get_node("BackgroundMusic").stop()

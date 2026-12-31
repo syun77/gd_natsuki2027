@@ -2,18 +2,49 @@ extends RefCounted
 ## Collision-derived static polygon union boundary and visibility queries.
 var polygons: Array[PackedVector2Array] = []
 var corners: Array[Dictionary] = []
-var signature := ""
 var unsupported := false
+var _bounds: Array[Rect2] = []
+var _shapes: Array[CollisionShape2D] = []
+var _root_id := 0
+var _signature: Array = []
+
+func _on_tree_node_changed(node: Node) -> void:
+	if node is CollisionShape2D and (node.get_parent() is StaticBody2D or node in _shapes):
+		_root_id = 0
+
+func _collect_candidates(root: Node) -> void:
+	if root.is_inside_tree() and _root_id == root.get_instance_id():
+		return
+	_shapes.clear()
+	_collect(root, _shapes)
+	_root_id = 0
+	if root.is_inside_tree():
+		_root_id = root.get_instance_id()
+		var tree := root.get_tree()
+		if not tree.node_added.is_connected(_on_tree_node_changed):
+			tree.node_added.connect(_on_tree_node_changed)
+			tree.node_removed.connect(_on_tree_node_changed)
 
 func refresh(root: Node, clearance: float) -> bool:
+	# Transforms, masks and shape edits can change without tree notifications.
+	_collect_candidates(root)
+	var key := [clearance]
 	var shapes: Array[CollisionShape2D] = []
-	_collect(root, shapes)
-	var key := str(clearance)
-	for node in shapes:
-		key += str(node.get_instance_id()) + str(node.global_transform) + str(node.shape) + str(node.shape.get("size") if node.shape is RectangleShape2D else node.shape.get("points"))
-	if key == signature:
+	for node in _shapes:
+		if node.disabled or node.shape == null or not (node.get_parent().collision_layer & 5):
+			continue
+		shapes.append(node)
+		key.append(node.get_instance_id())
+		key.append(node.global_transform)
+		key.append(node.shape)
+		if node.shape is RectangleShape2D:
+			key.append(node.shape.size)
+		elif node.shape is ConvexPolygonShape2D:
+			key.append(node.shape.points)
+	if key == _signature:
 		return false
-	signature = key
+	_signature = key
+	_bounds.clear()
 	polygons.clear()
 	corners.clear()
 	unsupported = false
@@ -27,23 +58,30 @@ func refresh(root: Node, clearance: float) -> bool:
 		else:
 			unsupported = true
 			continue
+		if points.size() < 3:
+			unsupported = true
+			continue
 		for i in points.size():
 			points[i] = node.global_transform * points[i]
 		if Geometry2D.is_polygon_clockwise(points):
 			points.reverse()
 		polygons.append(points)
+		var bounds := Rect2(points[0], Vector2.ZERO)
+		for point in points:
+			bounds = bounds.expand(point)
+		_bounds.append(bounds.grow(0.01))
 	_build_corners(clearance)
 	return true
 
 func _collect(node: Node, result: Array[CollisionShape2D]) -> void:
-	if node is CollisionShape2D and not node.disabled and node.shape != null and node.get_parent() is StaticBody2D and node.get_parent().collision_layer & 5:
+	if node is CollisionShape2D and node.get_parent() is StaticBody2D:
 		result.append(node)
 	for child in node.get_children():
 		_collect(child, result)
 
 func inside(point: Vector2) -> bool:
-	for polygon in polygons:
-		if _contains(point, polygon):
+	for index in polygons.size():
+		if _bounds[index].has_point(point) and _contains(point, polygons[index]):
 			return true
 	return false
 
@@ -55,7 +93,11 @@ func _build_corners(clearance: float) -> void:
 			var a := polygon[i]
 			var b := polygon[(i + 1) % polygon.size()]
 			var cuts: Array[Vector2] = [a, b]
-			for other in polygons:
+			var edge_bounds := Rect2(a, b - a).abs()
+			for index in polygons.size():
+				if not _bounds[index].intersects(edge_bounds, true):
+					continue
+				var other := polygons[index]
 				for j in other.size():
 					var c := other[j]
 					var d := other[(j + 1) % other.size()]
@@ -94,14 +136,19 @@ func _build_corners(clearance: float) -> void:
 func visible(a: Vector2, b: Vector2, margin := 0.0) -> bool:
 	if a.distance_to(b) < 0.001:
 		return true
-	for polygon in polygons:
+	var segment_bounds := Rect2(a, b - a).abs()
+	var direction := (b-a).normalized()
+	for index in polygons.size():
+		# Expanded miter corners may extend beyond the original bounding box.
+		if margin <= 0.0 and not _bounds[index].intersects(segment_bounds, true):
+			continue
+		var polygon := polygons[index]
 		var tests: Array[PackedVector2Array] = [polygon]
 		if margin > 0.0:
 			tests = []
 			for expanded in Geometry2D.offset_polygon(polygon, margin, Geometry2D.JOIN_MITER):
 				tests.append(expanded)
 		for test in tests:
-			var direction := (b-a).normalized()
 			# Only boundary endpoints get a tolerance, never an entire collider.
 			var start := a
 			var end := b

@@ -10,7 +10,46 @@ func check(value: bool, message: String) -> void:
 func ticks(count := 4) -> void:
 	for i in count:
 		await physics_frame
+func verify_visual_clock() -> void:
+	var clock = preload("res://scripts/stage_visuals.gd").new()
+	var note = load("res://scenes/items/music_note.tscn").instantiate()
+	var hat = load("res://scenes/items/one_up.tscn").instantiate()
+	var point = load("res://scenes/props/checkpoint.tscn").instantiate()
+	for node in [note, hat, point]:
+		node.position = Vector2(4000, 300)
+		root.add_child(node)
+	var idle = hat.idle_effect
+	var effect = point.get_node("Effect")
+	clock.track(note, note.advance_visual)
+	clock.track(idle, idle.advance_visual, true)
+	clock.track(effect, effect.advance_visual)
+	var note_phase: float = note.turn_elapsed
+	var hat_phase: float = idle.elapsed
+	var view := Rect2(0, 0, 1280, 768)
+	clock.step(1.25, view)
+	check(note.turn_elapsed == note_phase and idle.elapsed == hat_phase and effect.loop_elapsed == 0, "Distant visuals do not advance")
+	check(note.monitoring and hat.monitoring and point.monitoring, "Off-screen sensors stay active")
+	clock.restart(effect)
+	point.activate()
+	hat.being_pulled = true
+	hat.position = Vector2(500, 300)
+	clock.step(0.125, view)
+	hat.being_pulled = false
+	clock.step(0.125, view)
+	check(is_equal_approx(idle.elapsed, fposmod(hat_phase + 1.5, 2.0)), "Canceled reel follows the new column and catches up")
+	view.position.x = 4001
+	clock.step(0.125, view)
+	check(is_equal_approx(note.turn_elapsed, fposmod(note_phase + 1.625, 4.0)), "Partial sprite at the edge resumes in phase")
+	check(effect.burst_playing and effect.burst.frame == 11, "Activation starts its own clock while offscreen")
+	clock.step(2.0, Rect2(0, 0, 100, 100))
+	clock.step(0.1, view)
+	check(not effect.burst_playing and effect.idle.visible, "Expired activation never restarts on re-entry")
+	for node in [note, hat, point]:
+		node.free()
+	clock.step(0.1, view)
+
 func verify() -> void:
+	verify_visual_clock()
 	var game = load("res://scenes/game.tscn").instantiate()
 	root.add_child(game)
 	game._physics_process(game.entrance.TOTAL_TIME)
@@ -45,7 +84,7 @@ func verify() -> void:
 	var point = points[0]
 	check(not point.activated and point.get_node("Sprite2D").frame == 0, "Initial inactive flag face")
 	var effect = point.get_node("Effect")
-	effect.set_process(false)
+	game.set_process(false) # Advance the managed effect manually below.
 	var burst_image: Image = effect.BURST.get_image()
 	check(not burst_image.is_empty(), "Activation sheet imported")
 	var final_cell := burst_image.get_region(Rect2i(512, 384, 128, 96))

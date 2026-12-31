@@ -23,6 +23,9 @@ func _ready() -> void:
 	_update_appearance()
 
 func _process(delta: float) -> void:
+	advance_visual(delta)
+
+func advance_visual(delta: float) -> void:
 	highlight_elapsed = fposmod(highlight_elapsed + delta, HIGHLIGHT_PERIOD)
 	turn_elapsed = fposmod(turn_elapsed + delta, TURN_PERIOD)
 	_update_appearance()

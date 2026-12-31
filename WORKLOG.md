@@ -1,9 +1,67 @@
+## 画面外の演出更新の軽量化
+
+- Goal/status: 画面外の常設演出停止、復帰、物理・表示比較と本編計測完了。
+- Completed/files: game.gd、stage_visuals.gd、music_note.gd、one_up_idle_effect.gd、checkpoint_effect.gd、WORKLOG.md。ステージ内の共通時計で再表示時の位相を復元。引き寄せる帽子は現在座標で判定。
+- Verification: 固定60の本編で音符・帽子・札の更新回数205781→26519。発射粒・接着粒も表示範囲外の描画準備を省略。verify_music_note_pickup.gdの古い300点期待値を現行の1UPに同期、PASS。verify_checkpoints.gdに復帰・キャンセル・削除のテスト追加。待機札の丸め差を共通位相で修正。/tmp/n48artcheck.py の固定60Hz本編2014tick・22744標本の表示値一致。/tmp/n48viewfinish.sh の11件 PASS。
+- Blockers/next: Surface未接続。本編全2014tick一致、60上限25ms超は最終版139/2013件と3/2012件。固定60Hzの更新中央値は旧64/63µs、新23/24µs。最終版の空振り90発はフォーカス喪失のため描画比較は未確定。specs/mcp-playtest.md参照。ZIPと同梱PCKの一致、Mac headless完走、git diff --check PASS。次は前面表示を維持できる環境で空振りを再計測し、Surfaceに /private/tmp/SurfaceView.S3PA0e/NatsukiCheck-View-Windows-x64.zip を展開して比較。
+
+## 画面外オブジェクトの確認
+
+- Goal/status: 画面外の描画と更新の調査完了。製品変更なし。
+- Completed/files: WORKLOG.md、AGENTS.md。Godot 4.8の通常の2D描画は矩形でカリング。ゲーム側の画面外一括停止なし。
+- Verification: rgとコード確認。1UP・チェックポイント演出は画面外でもフレーム更新。移動床もGameが全台step。Godot 4.8 renderer_canvas_cull.cppとTileMapLayer公式資料を確認。
+- Blockers/next: なし。最適化を進める場合は画面外の演出更新だけを分離して実測する。
+
+## ガムCPU軽量化
+
+- Goal/status: CPU軽量化・見た目と物理の比較・再計測完了。
+- Completed/files: game.gdで地形を事前準備、gum_terrain_geometry.gdで形状候補と外接矩形をキャッシュ、gum_connection.gdで直線の表示用判定と失敗後の残りの判定を省略。WORKLOG.md更新。
+- Verification: verify_gum_path.gd に無効化・レイヤー・サイズ・凸頂点・削除の検証を追加、PASS。型推論エラー修正後、/tmp/n48curveprobe.py で経路更新124件の中央値2.539→0.060ms。/tmp/n48curvecheck.py で出口までの表示点・回収点・位置・速度に差なし。AGENTS.md、specs/gum-wrapping.md更新。/tmp/n48cpureg.sh 13件 PASS（4.8、headless、fixed-fps 60）。実画面初回はフォーカス喪失で除外。再計測2条件PASS、接着時5.989→1.662ms、60上限25ms超23→15件、p95は悪化。空振り90発は同等。固定乱数の画面比較とgit diff --check PASS。検証用PCKのMac追加試行は25ms超が新86件、再測定旧16→新19件。詳細はspecs/mcp-playtest.md。
+- Blockers/next: Surface未接続。次は実機で /private/tmp/SurfaceCPU.CqBrQe/NatsukiCheck-CPU-Windows-x64.zip を前回版と比較。
+
+## 追加の描画・物理負荷調査
+
+- Goal/status: 残る描画コールと接着時の計算負荷の調査完了。製品の変更なし。
+- Completed/files: WORKLOG.md、AGENTS.md。計測用コピーで処理別に計時、実画面では開始地点の表示層を個別に非表示にした。
+- Verification: /tmp/n48probe.py layersで通常39、HUDなし25、ステージなし18、照準なし37。cpuとstraightはheadless固定60で本編完走、両方2014tick一致。経路更新124件でGum.step中央値2.539ms、内訳の表示経路1.646ms、物理経路0.922ms（地形更新0.550msを含む）。初回地形更新11.322ms。たるみゼロの表示判定だけ省く試行でGum.step中央値0.871ms。119件は張り状態、折り返し0件。
+- Blockers/next: Surface未測定。実装する場合は直線表示の地形判定省略と初回地形準備を優先し、折り返し・可変地形・回収演出を別途検証する。
+
+## 紐と粒の描画軽量化
+
+- Goal/status: 軽量化、画面比較、負荷再計測、回帰検証完了。
+- Completed/files: scripts/gum_ribbon.gd、gum_particle_textures.gdを追加。gum_connection、gum_shot_particles、gum_hit_particles、replay_gum、replay_particlesを共通化。発光マスクを幅ごとにキャッシュし、記録対象外の内部ノードとして追加。AGENTS.md、specs/game-settings.md、gum-shot-particles.md、mcp-playtest.md更新。
+- Verification: 固定乱数の発射と接着を並べて確認。微細な輝度差あり。verify_gum_shot_particles PASS。/tmp/n48statsnew.py 空振り90発、接着なし、警告なし。発射中335→51コール、5.431→1.615ms。戻り中359→51コール、4.522→1.559ms。MCP test_render.pyで本編完走2条件、2014tick全記録一致。上限なし接着11.362→5.989ms、60上限25ms超36→23件でwarn。フォーカス喪失3回除外。/tmp/n48reg.sh 10件PASS（リプレイは無効状態の検証）。ヘッドレスで証明書・終了時残存リソースのログあり。最終版の画面比較、git diff --check、Windows検証ZIP内PCKの一致とMacでの完走確認済み。
+- Blockers/next: Surface未接続。次はWindows x64実機で一時保管の /private/tmp/SurfaceImproved.iIlEOp/NatsukiCheck-Optimized-Windows-x64.zip のRun.cmdを実行し旧版と比較。
+
+## 紐表示時の負荷調査
+
+- Goal/status: 未接着時の描画・検索を切り分け完了。製品コードと設定は維持。
+- Completed/files: specs/mcp-playtest.md、AGENTS.md、WORKLOG.md。発光24層＋本体2層、軌跡は粒ごとに4円。空振り時の最大の描画負荷候補は粒。
+- Verification: /tmp/n48miss.py の4.8実画面検証コピーで90発、2160tick位置一定・接着なし・警告なし。/tmp/n48stats.py で発射中の間隔中央値は通常5.43ms、発光なし4.61ms、軌跡なし2.45ms、両方なし1.47ms。通常レイ3回計10µs。通常再測定5.44ms。/tmp/n48compare.py の本編比較でも発光なしで接着中の描画減少を確認。
+- Blockers/next: 報告機の型番とビルドは未確認。次は対象Windows機で同じ発光・軌跡の比較を行う。
+
+## 低スペックPC検証
+
+- Goal/status: Surface Go 2下位構成を目安に低fps耐性と発光負荷の代理検証完了。実機結果は未取得。
+- Completed/files: specs/mcp-playtest.md、AGENTS.md、WORKLOG.md。検証コピーだけで比較し製品設定は維持。Windows x64用NatsukiCheck-Windows-x64.zipを一時領域に用意。通常のゲームデータと検証データを分離。
+- Verification: M2の実画面で追加30/60/150ms、25.70/13.73/5.89fps、物理進行100/99.97/78.53%、全完走。60ms初回はフォーカス喪失で除外。発光なしの接着中描画コール中央値346→232.5、出口まで座標一致。公式Godot 4.8 Windows ZIPのSHA256、Mac上で同梱PCKの完走・report.txt、git diff --checkを確認。
+- Blockers: Windows実機未接続。Windows版の起動・性能は未検証。Next action: 対象機でRun.cmdから得たreport.txtと同条件で比較する。
+
+## MCP 実画面負荷テスト
+
+- Goal/status: render_60とrender_openの実装・実画面検証完了。logicは従来の固定fps検証用。
+- Completed/files: tools/mcp_playtestのframe_meter.gd、metrics.py、playtest.gd、runner.py、server.py、test_metrics.py、test_render.py。AGENTS.mdとspecs/mcp-playtest.md同期。起動時の値を除外するため、サイズは初回計測フレーム、処理時間はGameの物理フック前後で測定。結果をCSVと区間別JSONへ保存。
+- Verification: 4.8/Apple M2/1280×768、MCP実画面2条件で33.57秒・3140点。60上限は平均59.94fps、p95 19.44ms、25ms超36/2011でwarn。上限なし平均645.22fps、p95 3.864ms、25ms超4/21654でpass。CSVの連続性・区間総数・閾値件数照合PASS。test_stdio（冒頭3回/完走5回）、test_failure（発射欠落2件）、test_metrics 3件、git diff --check PASS。
+- Limits: 各条件の最終計測1回。描画更新間隔はGPU単体時間ではない。自動予熱・過去基準比較は未実装。指定.agents手順書は不在。
+- Blockers: なし。Next action: 60fps条件の25ms超の再現性を調べる際は同条件で反復し、framesとmetricsを比較する。
+
 ## MCP本編完走
 
-- Goal/status: sprint_clearで正規スタートから最後のドアとリザルトまで自動操作する。経路調査中。
-- Completed/decisions: 既存sprint_openingを維持し通常8入力だけで延長。保存マップの出口(7264,222)、チェックポイント4個、トゲ・リング・地形と結果時の一時停止を確認。
-- Files/tests: WORKLOG.md、タイルデータ解析、game/stage_exit/runner確認。.agents手順書は不在。
-- Blockers: なし。Next action: 隔離した実シーンで区間別入力を探索。
+- Goal/status: sprint_clearの実装・検証完了。正規スタートから出口・正式リザルトまで8入力のみで自動プレイ。
+- Completed/files: tools/mcp_playtest/routes.pyに2ルートを分離、playtest.gdで共通の冒頭・7区間・出口と一時停止中のHUD/ClearResultsを検証。runner.py/server.py、test_stdio.py、test_failure.py、specs/mcp-playtest.md、AGENTS.mdを同期。ゲーム本体・地形・通常セーブは変更なし。
+- Verification/refactoring: 不要な発射を除去。公式MCP stdioで本編冒頭3回、完走5回（60fps×3、30/144fps各1）PASS。出口2014tick、ゲーム内33.5667秒、3140点、残機3、debug=false。冒頭X欠落は65tickでmissed_ring、終盤X欠落は1851tickでdeath。git diff --check PASS。
+- Limits: 現行マップの固定入力。サンドボックス証明書の警告のみ。実描画性能は未測定。指定.agents手順書は不在。
+- Blockers: なし。Next action: 地形・物理変更後は両テストで再検証する。
 
 ## MCP本編冒頭の実装
 

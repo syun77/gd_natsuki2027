@@ -15,6 +15,9 @@ func _ready() -> void:
 	_update_frame()
 
 func _process(delta: float) -> void:
+	advance_visual(delta)
+
+func advance_visual(delta: float) -> void:
 	elapsed = fposmod(elapsed + delta, DURATION)
 	_update_frame()
 

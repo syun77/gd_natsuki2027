@@ -1,4 +1,5 @@
 extends Node2D
+const Dots = preload("res://scripts/gum_particle_textures.gd")
 ## Adhesion bursts remain at their world-space hit position after release.
 const Settings = preload("res://scripts/game_settings.gd")
 const MAX_BURSTS := 4
@@ -97,8 +98,11 @@ func _draw() -> void:
 	_draw_arcs()
 
 func _draw_arcs() -> void:
+	if bursts.is_empty() or not settings.gum_hit_arcs_enabled:
+		return
+	var view := get_canvas_transform().affine_inverse() * get_viewport_rect()
 	for burst in bursts:
-		if not burst.arcs or not settings.gum_hit_arcs_enabled or burst.age >= ARC_LIFETIME:
+		if not burst.arcs or burst.age >= ARC_LIFETIME or not view.grow(burst.arc_radius + 2.0).has_point(burst.center):
 			continue
 		var radius := lerpf(4.0, burst.arc_radius, _expansion(burst.age, EXPANSION_TIME))
 		var alpha: float = 0.28 * (1.0 - burst.age / ARC_LIFETIME) * settings.gum_hit_particle_opacity
@@ -111,17 +115,20 @@ func _draw_halos() -> void:
 	_draw_particles(halo, true)
 
 func _draw_particles(canvas: Node2D, glowing: bool) -> void:
+	var view := get_canvas_transform().affine_inverse() * get_viewport_rect()
 	for burst in bursts:
+		# End radii reach 110% of the configured ring, plus the additive halo.
+		if not view.grow(burst.arc_radius * 1.1 + 5.0).has_point(burst.center):
+			continue
 		for particle in burst.particles:
 			var progress: float = burst.age / particle.lifetime
 			var scale := lerpf(1.0, 0.25, progress)
 			var alpha: float = minf(burst.age / 0.02, 1.0) * (1.0 - progress * progress) * settings.gum_hit_particle_opacity
 			var point := canvas.to_local(particle_position(burst, particle))
 			if glowing:
-				for layer in range(3, 0, -1):
-					canvas.draw_circle(point, (particle.radius + layer) * scale, Color(1.0, 0.45, 0.72, alpha * 0.045), true, -1.0, true)
+				Dots.halo(canvas, point, (particle.radius + 3.0) * scale, alpha)
 			else:
-				canvas.draw_circle(point, particle.radius * scale, Color(particle.color, alpha), true, -1.0, true)
+				Dots.dot(canvas, point, particle.radius * scale, Color(particle.color, alpha))
 
 func replay_particles() -> Array:
 	var circles: Array = []

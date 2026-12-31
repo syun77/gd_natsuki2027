@@ -6,4 +6,6 @@ PixelFX編集元は `images/effects/one-up-idle.mjs`。`tools/build_one_up_idle_
 
 `one_up_collectible.gd` が `one_up_idle_effect.gd` の子Sprite2Dを作成する。配置座標から再生位相を決め、アイテム同士の同期を避ける。`being_pulled` 更新時に即座に隠し、キャンセル時は再表示。取得時も即座に隠し、既存の獲得エフェクトへつなぐ。1UPの削除・ステージ再生成で子も削除される。物理、取得判定、報酬は変更しない。
 
+本編は `stage_visuals.gd` で音符とチェックポイントのループを含めて管理する。ゲームの描画更新に合わせてポーズ中は止まる共通時計を進める。カメラのズームを含む表示範囲をワールド座標に戻し、画面端で絵が欠けないよう各辺に96pxを加える。範囲外ではアニメーションの更新を省き、復帰時は未更新分の時間を一度だけ加える。静止物は横512px単位で管理し、引き寄せ後に位置が変わる1UPだけは現在座標で判定する。単体プレビューは各自で再生する。
+
 検証は `tools/verify_one_up_collect_effect.gd`（ループ、引き寄せとキャンセル、取得時の表示、獲得演出の独立寿命）と `verify_one_up_collectibles.gd`、`verify_one_up_reel.gd`。

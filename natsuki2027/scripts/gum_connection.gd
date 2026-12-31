@@ -40,32 +40,10 @@ var release_reason := "READY"
 var mode := Mode.NONE
 var diagnostic_history: Array[Dictionary] = []
 var diagnostic_obstruction: Dictionary = {}
-var glow_canvas: Node2D
+@onready var ribbon := preload("res://scripts/gum_ribbon.gd").new()
 
 func _ready() -> void:
-	glow_canvas = Node2D.new()
-	glow_canvas.name = "GumBloom"
-	glow_canvas.show_behind_parent = true
-	var additive := CanvasItemMaterial.new()
-	additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	glow_canvas.material = additive
-	glow_canvas.draw.connect(_draw_glow)
-	add_child(glow_canvas)
-
-func _draw_glow() -> void:
-	if not is_instance_valid(player) or state == State.READY:
-		return
-	if settings.gum_glow_radius <= 0.0 or settings.gum_glow_opacity <= 0.0:
-		return
-	var ratio := tension / settings.maximum_tension
-	var color := _gum_color(ratio)
-	var points := _display_points()
-	var width := settings.gum_line_width + ratio * settings.gum_tension_width
-	# Gaussian falloff keeps the bright inner halo soft at its outer edge.
-	for layer in range(24, 0, -1):
-		var fraction := float(layer) / 24.0
-		var halo := Color(color, color.a * settings.gum_glow_opacity * exp(-4.5 * fraction * fraction) / 6.0)
-		_draw_gum_shape(glow_canvas, points, halo, width, settings.gum_glow_radius * fraction)
+	add_child(ribbon, false, Node.INTERNAL_MODE_BACK)
 
 func _gum_color(ratio: float) -> Color:
 	return settings.gum_loosen_color if mode == Mode.LOOSEN else settings.gum_slack_color.lerp(settings.gum_taut_color, ratio)
@@ -446,11 +424,11 @@ func update_aim(point: Vector2) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if is_instance_valid(glow_canvas):
-		glow_canvas.queue_redraw()
 	if not is_instance_valid(player):
+		ribbon.hide()
 		return
 	if state == State.READY:
+		ribbon.hide()
 		if not aim_tile_polygon.is_empty():
 			var pulse := 0.5 + 0.5 * cos(aim_blink_time * TAU * AIM_TILE_BLINK_HZ)
 			var tile_color := settings.aim_valid_color if aim_valid else settings.aim_invalid_color
@@ -471,16 +449,11 @@ func _draw() -> void:
 	var color := _gum_color(ratio)
 	var points := _display_points()
 	var width := settings.gum_line_width + ratio * settings.gum_tension_width
-	_draw_gum_shape(self, points, color, width, 0.0)
-	var core := color.lerp(Color(1.0, 1.0, 1.0, color.a), settings.gum_core_brightness)
-	_draw_gum_shape(self, points, core, maxf(1.0, width * 0.75), 0.0, 0.4)
-
-func _draw_gum_shape(canvas: Node2D, points: PackedVector2Array, color: Color, width: float, spread: float, marker_scale: float = 1.0) -> void:
-	if points.size() > 1:
-		canvas.draw_polyline(points, color, width + spread * 2.0, true)
+	var pivots := PackedVector2Array()
 	for pivot in path.pivots:
-		canvas.draw_circle(to_local(pivot.position), 3.0 * marker_scale + spread, color, true, -1.0, true)
-	canvas.draw_circle(to_local(endpoint()), 5.0 * marker_scale + spread, color, true, -1.0, true)
+		pivots.append(to_local(pivot.position))
+	ribbon.paint(self, points, pivots, to_local(endpoint()), color, width,
+			settings.gum_glow_radius, settings.gum_glow_opacity, settings.gum_core_brightness)
 
 func _world_display_points() -> PackedVector2Array:
 	var points := _display_points()
@@ -505,6 +478,9 @@ func _display_points() -> PackedVector2Array:
 		var a: Vector2 = player.gum_visual_origin() if i == 0 else path.points[i]
 		var b: Vector2 = endpoint() if i == path.points.size()-2 else path.points[i+1]
 		var sag := minf(slack * a.distance_to(b) / maxf(path.length, 0.01) * 0.35, 70.0)
+		# A straight span cannot improve on retry. Keep the return samples
+		# and the two-point fallback when the hand or rigid tip clips terrain.
+		var test_curve: bool = sag > 0.0 or not path.geometry.visible(a, b)
 		var curve := PackedVector2Array()
 		for attempt in 5:
 			curve = PackedVector2Array([a])
@@ -512,14 +488,16 @@ func _display_points() -> PackedVector2Array:
 			for sample in range(1,25):
 				var weight := sample / 24.0
 				var point := a.lerp(b,weight) + Vector2(0,sin(weight*PI)*sag)
-				if not path.geometry.visible(curve[-1],point):
+				if test_curve and not path.geometry.visible(curve[-1], point):
 					clear = false
+					break
 				curve.append(point)
 			if clear:
 				break
-			sag *= 0.5
-			if attempt == 4:
+			if sag == 0.0 or attempt == 4:
 				curve = PackedVector2Array([a,b])
+				break
+			sag *= 0.5
 		for j in range(0 if i == 0 else 1,curve.size()):
 			result.append(to_local(curve[j]))
 	return result

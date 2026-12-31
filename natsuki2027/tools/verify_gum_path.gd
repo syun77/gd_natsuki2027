@@ -31,9 +31,34 @@ func safe(path, a: Vector2, b: Vector2) -> bool:
 			check(path.geometry.visible(path.points[i],path.points[i+1]), "Resolved segment must not cross terrain")
 	return ok
 
+func verify_refresh() -> void:
+	var geometry = Geometry.new()
+	var body := rectangle(Vector2.ZERO, Vector2(40, 40))
+	var collider := body.get_child(0) as CollisionShape2D
+	check(geometry.refresh(world, 1.0) and not geometry.refresh(world, 1.0), "Unchanged terrain reuses its corners")
+	collider.disabled = true
+	check(geometry.refresh(world, 1.0) and geometry.corners.is_empty(), "Disabled shapes disappear immediately")
+	collider.disabled = false
+	body.collision_layer = 8
+	check(not geometry.refresh(world, 1.0), "Excluded layers stay out of the cache")
+	body.collision_layer = 1
+	check(geometry.refresh(world, 1.0) and geometry.inside(Vector2.ZERO), "Layer changes restore the collider")
+	collider.shape.size = Vector2(80, 40)
+	check(geometry.refresh(world, 1.0) and geometry.inside(Vector2(30, 0)), "In-place resize updates bounds")
+	var polygon := ConvexPolygonShape2D.new()
+	polygon.points = PackedVector2Array([Vector2.ZERO, Vector2(40, 0), Vector2(0, 40)])
+	collider.shape = polygon
+	check(geometry.refresh(world, 1.0) and not geometry.inside(Vector2(30, 15)), "Shape replacement updates the hull")
+	polygon.points = PackedVector2Array([Vector2.ZERO, Vector2(80, 0), Vector2(0, 80)])
+	check(geometry.refresh(world, 1.0) and geometry.inside(Vector2(30, 15)), "Convex vertex edits update the hull")
+	check(geometry.refresh(world, 2.0), "Clearance edits rebuild corner offsets")
+	body.free()
+	check(geometry.refresh(world, 2.0) and geometry.corners.is_empty(), "Removed shapes leave no stale bounds")
+
 func verify() -> void:
 	world = Node2D.new()
 	root.add_child(world)
+	verify_refresh()
 	var obstacle := rectangle(Vector2.ZERO,Vector2(40,40))
 	for rotation in 4:
 		var angle := rotation * PI / 2

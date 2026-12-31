@@ -2,6 +2,7 @@ extends Node2D
 ## Fixed-step owner: platforms -> validate / input -> gum -> player -> presentation.
 const Checkpoint = preload("res://scripts/checkpoint.gd")
 const MovingPlatform = preload("res://scripts/moving_platform.gd")
+const MusicNote = preload("res://scripts/music_note.gd")
 const ContactPickup = preload("res://scripts/contact_pickup.gd")
 const OneUpCollectible = preload("res://scripts/one_up_collectible.gd")
 const Settings = preload("res://scripts/game_settings.gd")
@@ -13,6 +14,7 @@ const CLEAR_BONUS := 1000
 const TIME_BONUS_PER_SECOND := 10
 const TIME_LIMIT := 180.0
 const TIME_WARNING := 30.0
+var stage_visuals := preload("res://scripts/stage_visuals.gd").new()
 var active_checkpoint: NodePath
 @export var settings: Settings
 @export var stage_scene: PackedScene
@@ -96,6 +98,7 @@ func _ready() -> void:
 	camera.zoom = Vector2.ONE * settings.camera_normal_zoom
 	_setup_entrance()
 	_setup_exit($TheaterStage)
+	gum.path.geometry.refresh(get_tree().root, settings.wrap_clearance)
 	ReplayStore.begin(self)
 
 func _setup_puzzle_props() -> void:
@@ -163,6 +166,10 @@ func _register_pickups(host: Node) -> void:
 				child.queue_free()
 				continue
 			child.collected.connect(_collect_pickup.bind(key, child))
+			if child is MusicNote:
+				stage_visuals.track(child, child.advance_visual)
+			elif child is OneUpCollectible:
+				stage_visuals.track(child.idle_effect, child.idle_effect.advance_visual, true)
 		else:
 			_register_pickups(child)
 
@@ -299,6 +306,10 @@ func _setup_stage() -> void:
 		if placement != null:
 			get_node(prop).position = placement.position
 
+func _process(delta: float) -> void:
+	var view := get_canvas_transform().affine_inverse() * get_viewport_rect()
+	stage_visuals.step(delta, view)
+
 func _physics_process(delta: float) -> void:
 	if restarting or cleared or game_over:
 		return
@@ -373,6 +384,8 @@ func _setup_checkpoints() -> void:
 	if checkpoints != null:
 		for checkpoint in checkpoints.get_children():
 			checkpoint.reached.connect(_on_checkpoint_reached)
+			var effect = checkpoint.get_node("Effect")
+			stage_visuals.track(effect, effect.advance_visual)
 	if not get_tree().has_meta(RESPAWN_META):
 		return
 	var saved: Dictionary = get_tree().get_meta(RESPAWN_META)
@@ -393,6 +406,7 @@ func _on_checkpoint_reached(checkpoint: Area2D) -> void:
 	if restarting or game_over or dying or cleared or exit_door.started:
 		return
 	if not checkpoint.activated:
+		stage_visuals.restart(checkpoint.get_node("Effect"))
 		SoundEffects.play(&"checkpoint")
 		SoundEffects.play(&"checkpoint_voice")
 	active_checkpoint = get_path_to(checkpoint)
