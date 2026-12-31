@@ -1,3 +1,32 @@
+## MCP本編完走
+
+- Goal/status: sprint_clearで正規スタートから最後のドアとリザルトまで自動操作する。経路調査中。
+- Completed/decisions: 既存sprint_openingを維持し通常8入力だけで延長。保存マップの出口(7264,222)、チェックポイント4個、トゲ・リング・地形と結果時の一時停止を確認。
+- Files/tests: WORKLOG.md、タイルデータ解析、game/stage_exit/runner確認。.agents手順書は不在。
+- Blockers: なし。Next action: 隔離した実シーンで区間別入力を探索。
+
+## MCP本編冒頭の実装
+
+- Goal/status: sprint_openingのMCP実装・検証完了。画面なしlogic専用。
+- Completed/decisions: 設計とマップ確認。開始足元(160,704)、リング(9,16)、上段x384〜544/y576。既存4.8差分を維持。指定の.agents/ツール作成.mdは不在。公式SDK 1.30.0を専用venvに導入。
+- Files/tests: tools/mcp_playtest/.gitignore、WORKLOG.md。タイルデータ解析、pip install成功。opening.gdとrequirements.txtを作成。隔離コピーのHOMEを一時領域に設定、通常物理で30/60/144固定fps全て接着53・解除85・着地122tick、40tick安定。runner.py/server.py/run.sh/test_stdio.py と .codex/config.toml を追加。codex mcp getでenabled、公式MCPクライアントで6操作・異常引数・重複・待機停止・入力/記録取得PASS。
+- Blockers: なし。Next action: 状態遷移を明示し、試行後に音声停止・解放。3試行再実行、待機/実行中停止、X欠落65tickでmissed_ring検出PASS。仕様とAGENTS同期。最終test_stdio.py/test_failure.py、30/144fps再生、pip check、sh -n、TOML/JSON、git diff --check PASS。通常セーブに新規ファイルなし。sandboxの証明書警告のみ。Next action: 今後の拡張時はtitle_entryと本編完走ルートを別シナリオで追加。
+
+## MCP対応設計
+
+- Goal/status: Godot 4.8自動プレイ・負荷検証専用のMCP設計完了。実装・計測は未実施。
+- Completed/decisions: specs/mcp-playtest.mdにローカルstdio、非同期6操作、入力8種の60Hz再生、7シナリオ、4プロファイル、セーブ隔離、失敗再現と暫定性能判定を定義。MapEditのポートは不使用。AGENTS.mdとWORKLOG.mdに用途を記録。
+- Verification: game.gd、verify_stage_route、既存入力再現実験、4.8 --help、公式MCPとGodot Performanceを照合。PythonでJSON例2件・相対リンク・操作数・シナリオ数・空白を検証、git diff --check PASS。
+- Blockers: なし。性能閾値は実機基準取得後に確定。Next action: 実装依頼時は隔離コピーでsprint_openingの記録と3回再生から開始。
+
+## Godot 4.8 移行時のエラー
+
+- Goal/status: 4.8初回インポートと起動エラーを修正・検証完了。既存project.godot変換と手編集マップは維持。
+- Completed/files: PNG/TTF参照とexport_presetsアイコンをパスに統一。.importはGit対象外。debug_theme.gdでフォント有無を確認。音声AutoloadとMapEditは素材を実行時読込、BGMループ明示。replay_storeとテストのclips参照を同期。Player残像はonready生成。タイトル9リング・既存移動床を反映して検証を修正。AGENTS、specs/debug-text・sound-effects・title-screen更新。
+- Verification/refactoring: Steam 4.8で別フォルダの初回--import、149リソース読込、テーマFontFile/24px、実画面タイトル90frames・本編420frames成功。time_attack/controls/lives/replay/breakable_terrain/sound_effects/player_afterimages/mapedit_snapshotおよびeditor MapEdit全3シーンPASS。git diff --check成功。
+- Limits: sandboxではOS証明書取得エラー。音声再生中の強制終了でWAV/MP3残存、headless editorテスト終了時にRID警告あり。実画面でドア音終了後はログ正常。
+- Blockers: なし。Next action: 通常の4.8でF5プレイ継続。
+
 ## 不要なタイトル画像の削除
 
 - Goal/status: 削除・参照整理完了。

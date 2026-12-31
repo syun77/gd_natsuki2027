@@ -260,7 +260,7 @@ func valid_recording(data: Variant) -> bool:
 		for cue in frame.sounds:
 			if not cue is StringName and not cue is String:
 				return false
-			if not SoundEffects.CLIPS.has(cue):
+			if not SoundEffects.clips.has(cue):
 				return false
 		for visual in frame.changed.values():
 			if not _valid_visual(visual):

@@ -34,7 +34,7 @@ func verify() -> void:
 	var title = current_scene
 	check(title.get_node_or_null("Background") == null, "Title has no background image")
 	var rings: TileMapLayer = title.get_node("GumAnchors")
-	check(rings.get_used_cells().size() == 4 and rings.physics_quadrant_size == 1, "Title has four individual functional rings")
+	check(rings.get_used_cells().size() == 9 and rings.physics_quadrant_size == 1, "Title has nine individual functional rings")
 	for cell in rings.get_used_cells():
 		var center := rings.to_global(rings.map_to_local(cell))
 		var hit: Dictionary = title.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(center + Vector2(0, 64), center, 16))

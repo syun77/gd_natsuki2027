@@ -68,7 +68,7 @@ var landing_diagnostic_next_tick := 0
 var landing_diagnostic_transitions := 0
 var landing_diagnostic_details := 0
 var landing_diagnostic_next_impact_tick := 0
-var afterimages = preload("res://scripts/player_afterimages.gd").new()
+@onready var afterimages = preload("res://scripts/player_afterimages.gd").new()
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 
 func _ready() -> void:

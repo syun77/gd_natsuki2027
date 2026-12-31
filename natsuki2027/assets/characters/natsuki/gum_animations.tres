@@ -1,10 +1,10 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://cwpjwwewpud32"]
 
-[ext_resource type="Texture2D" uid="uid://b2c7guxtonwnc" path="res://assets/characters/natsuki/natsuki_gum_fire.png" id="fire"]
-[ext_resource type="Texture2D" uid="uid://b7jd6rlopxrdr" path="res://assets/characters/natsuki/natsuki_gum_hair_followthrough.png" id="hair"]
-[ext_resource type="Texture2D" uid="uid://b2i5ilgayckis" path="res://assets/characters/natsuki/natsuki_gum_hang.png" id="hang"]
-[ext_resource type="Texture2D" uid="uid://bppsw8fne3ray" path="res://assets/characters/natsuki/natsuki_gum_hang_angles.png" id="hang_angles"]
-[ext_resource type="Texture2D" uid="uid://cksybomax7ymj" path="res://assets/characters/natsuki/natsuki_gum_pull.png" id="pull"]
+[ext_resource type="Texture2D" path="res://assets/characters/natsuki/natsuki_gum_fire.png" id="fire"]
+[ext_resource type="Texture2D" path="res://assets/characters/natsuki/natsuki_gum_hair_followthrough.png" id="hair"]
+[ext_resource type="Texture2D" path="res://assets/characters/natsuki/natsuki_gum_hang.png" id="hang"]
+[ext_resource type="Texture2D" path="res://assets/characters/natsuki/natsuki_gum_hang_angles.png" id="hang_angles"]
+[ext_resource type="Texture2D" path="res://assets/characters/natsuki/natsuki_gum_pull.png" id="pull"]
 
 [sub_resource type="AtlasTexture" id="fire_0"]
 atlas = ExtResource("fire")

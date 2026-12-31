@@ -30,7 +30,7 @@
 
 - The first editable map is `natsuki2027/scenes/stages/theater_stage.tscn` (160 × 24 cells, 32 px grid). F6 opens the stage alone; F5 opens the title screen. The shared physics verification scene is `scenes/game.tscn` with the Natsuki player (A/D or arrows, Z for detach/contact kick-off, R for restart). Open `scenes/map_preview.tscn` with F6 for arrows to pan, 1–6 to select a section and Tab for overview.
 - Ordinary map layers have collision disabled (except native one-way `OneWayPlatforms`); `TheaterStage/Terrain` owns merged rectangular static shapes on physics layer 1. When editing terrain tiles, update matching shapes and outline nodes together. `tools/build_theater_stage.gd` regenerates the scene/TileSet and overwrites manual edits; run only intentionally.
-- Local Godot executable: `/Applications/Godot_mono.app/Contents/MacOS/Godot` (4.5.1). For sandboxed headless runs, use `--log-file /tmp/<task>.log` to avoid a crash writing default user logs. Run the saved-map collision check with `--headless --path natsuki2027 --log-file /tmp/map-check.log --script res://tools/verify_theater_stage.gd`.
+- Local Godot executable: `~/Library/Application Support/Steam/steamapps/common/Godot Engine/Godot.app/Contents/MacOS/Godot` (4.8 stable Steam). For sandboxed headless runs, use `--log-file /tmp/<task>.log` to avoid a crash writing default user logs. Run the saved-map collision check with `--headless --path natsuki2027 --log-file /tmp/map-check.log --script res://tools/verify_theater_stage.gd`.
 
 - `images/tilesets/theater_tileset.png` is a 512 × 512 RGBA manual-placement atlas (32 px cells, 16 columns, 105 occupied cells). See `specs/theater-tileset-assets.md` and `specs/theater-tileset-atlas.json`; 47-pattern autotiling and seamless joins are not yet validated.
 
@@ -377,7 +377,7 @@
 
 - Brick destruction PixelFX: images/effects/brick-break.mjs → tools/build_brick_break_effect.mjs exports brick_break.png/JSON/contact; runtime copy identical.128×128cells/4×4/16frames(15visible+blank),30fps,pivot64/56. breakable_terrain spawns stage-owned brick_break_effect.gd at destroyed cell center,Z7,offset(0,8),expires0.5s; no physics. verify_breakable_terrain.gd covers effect lifecycle. See specs/brick-break-effect.md.
 
-- Brick destruction sound uses SoundEffects crash cue (sounds/crash.wav, identical runtime assets/sounds copy); normal gum adhesion retains hit. verify_breakable_terrain asserts actual destruction cue; sound verifier derives cue count from CLIPS.
+- Brick destruction sound uses SoundEffects crash cue (sounds/crash.wav, identical runtime assets/sounds copy); normal gum adhesion retains hit. verify_breakable_terrain asserts actual destruction cue; sound verifier derives cue count from SoundEffects.clips.
 
 - Entrance/exit door timeline opening/closing uses SoundEffects door_open/door_close (sounds/door1.wav and door2.wav; matching assets/sounds copies). Play opening once at animation start and closing once at timeline completion, after exit landing/approach.
 
@@ -399,7 +399,7 @@
 
 - Confirmed game_settings baseline: double jump300px/s/3rev/s; afterimages100px/s, interval0.1s, lifetime1s, RGBA(1,0.72156864,0.8509804,0.23529412); shockwave80px/0.6s/5px/0.18; camera normal zoom1.5. Script defaults match saved Resource tuning.
 
-- Gameplay BGM uses BackgroundMusic Autoload; Game starts it and stops it on exit except death reload (`restart(true)`), preserving playback even without a checkpoint. Manual retry restarts music; menus/replay stop it; pause follows tree. MP3 import enables looping.
+- Gameplay BGM uses BackgroundMusic Autoload; Game starts it and stops it on exit except death reload (`restart(true)`), preserving playback even without a checkpoint. Manual retry restarts music; menus/replay stop it; pause follows tree. BackgroundMusic sets MP3 looping at runtime. Godot 4.8 loads autoload scripts, editor plugins and the project theme before importing media. Use runtime load for their media dependencies and guard initial theme font loading with ResourceLoader.exists.
 
 - `images/natsuki_front_entrance_source.png` now depicts Natsuki (1024×1536 RGBA), not Teto. Normalized/runtime entrance art is updated. See specs/natsuki-character-design.md and its prompt file.
 
@@ -421,7 +421,7 @@
 
 - Godot project display name and project directory are `natsuki2027`; open `natsuki2027/project.godot`. Repository root remains gd_natsuki2027. Use the new directory for CLI --path and asset-tool destinations.
 
-- Git ignores Godot `*.import` sidecar files as well as `.import/` and `.godot/` directories via the repository-root .gitignore.
+- Git ignores Godot `*.import` sidecar files as well as `.import/` and `.godot/` directories via the repository-root .gitignore. Use path-only ext_resource references for imported PNG/TTF files because fresh imports assign local UIDs. Keep tracked script and scene UIDs.
 
 - Character image prefixes and runtime folder use natsuki: assets/characters/natsuki/ for gum/climb, natsuki_*.png for all source/normalized/runtime variants, natsuki.png for static portraits. Renames preserve PNG bytes and import UIDs.
 
@@ -523,3 +523,5 @@
 - MapEdit supports title.tscn directly (40×24,32px) in Godot Exchange.WIDTHS and Swift MapDocument validation. Editable nodes live at scene root; TerrainTiles owns visible occupancy and Terrain owns derived rectangles. No Polygon2D terrain. PlayerSpawn/Exit markers drive actual title spawn/door. Four tile layers (terrain/one-way/ring/barrier), moving platforms and practice checkpoints; no collectible/spike layers. Restart MapEdit and recopy title after updates. verify_mapedit covers title commit/pack/Undo/Redo; its /tmp/mapedit-title.json can be passed to Swift tests for real clipboard decoding.
 
 - TitleLabel uses breakable_title.gd: editor Label remains the text/font/position authority; runtime creates one title_letter.gd gum-only layer16/mask0 body per non-space character at measured font advances. Actual outbound tip destroys one letter, plays crash and returns with no adhesion force; preview does not destroy. Cosmetic particles expire0.45s. R/reentry restores all; MapEdit excludes letters. verify_breakable_terrain.gd also tests title character hits/neighbor preservation/pass-through/reset.
+
+- Project MCP natsuki_playtest runs sprint_opening/logic via tools/mcp_playtest/run.sh. See specs/mcp-playtest.md. Run tools/mcp_playtest/.venv/bin/python tools/mcp_playtest/test_stdio.py and test_failure.py. The 4.8 opening uses GumAnchors(9,16) and landing y576. Revalidate the tape after stage/tuning changes. verify_stage_route.gd manually steps the shared game.tscn fixture, so it cannot establish a Time Attack clear. Use actual game_time_attack.tscn ticks for that check.

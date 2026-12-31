@@ -43,7 +43,7 @@ func verify() -> void:
 	pickup.collect()
 	check(audio.get_child_count() == voice_count + 2, "1UP SE and voice play once")
 	var voice: AudioStreamPlayer = audio.get_child(-1)
-	check(voice.stream == audio.CLIPS[&"one_up_voice"] and voice.bus == &"DUCKING" and voice.playing, "1UP voice plays through ducking")
+	check(voice.stream == audio.clips[&"one_up_voice"] and voice.bus == &"DUCKING" and voice.playing, "1UP voice plays through ducking")
 	check(game.lives_remaining == 4 and game.score == score, "1UP increments once with no score")
 	var text_found := false
 	for child in game.get_node("TheaterStage").get_children():

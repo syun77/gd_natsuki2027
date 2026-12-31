@@ -53,7 +53,7 @@ func verify() -> void:
 		if index == 0:
 			check(layer.get_cell_source_id(Vector2i(5, -2)) == 4, "Neighbor brick survives first impact")
 		var audio = root.get_node("SoundEffects")
-		check(audio.get_child(audio.get_child_count() - 1).stream == audio.CLIPS[&"crash"], "Successful destruction plays crash cue")
+		check(audio.get_child(audio.get_child_count() - 1).stream == audio.clips[&"crash"], "Successful destruction plays crash cue")
 		var bursts := get_nodes_in_group("brick_break_effects")
 		check(bursts.size() == index + 1, "One independent effect per destroyed cell")
 		var effect = bursts.back()

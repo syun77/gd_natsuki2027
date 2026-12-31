@@ -21,9 +21,7 @@ const ITEM_NAMES := {
 	"baguette": "フランスパン",
 	"music_note": "音符",
 }
-const PLATFORM_SCENE := preload("res://scenes/props/moving_platform.tscn")
 const MovingPlatform = preload("res://scripts/moving_platform.gd")
-const CHECKPOINT_SCENE := preload("res://scenes/props/checkpoint.tscn")
 const CHECKPOINT_PREFIX := "Checkpoints/"
 const NEW_CHECKPOINT_PREFIX := CHECKPOINT_PREFIX + "CheckpointMapEdit_"
 const STALE := "Godot placements have changed. Copy the stage again before editing."
@@ -321,7 +319,7 @@ static func commit(history: EditorUndoRedoManager, stage: Node, changes: Diction
 	for checkpoint in removed_nodes:
 		remove_scene_child(history, checkpoints, checkpoint, stage)
 	for path in changes.checkpoints_added:
-		var checkpoint := CHECKPOINT_SCENE.instantiate() as Node2D
+		var checkpoint := (load("res://scenes/props/checkpoint.tscn") as PackedScene).instantiate() as Node2D
 		checkpoint.name = path.trim_prefix(CHECKPOINT_PREFIX)
 		checkpoint.position = changes.checkpoints_added[path]
 		add_scene_child(history, checkpoints, checkpoint, stage)
@@ -334,7 +332,7 @@ static func commit(history: EditorUndoRedoManager, stage: Node, changes: Diction
 	for platform in removed_platforms:
 		remove_scene_child(history, platforms, platform, stage)
 	for data in changes.platforms_next.values():
-		var platform := PLATFORM_SCENE.instantiate()
+		var platform := (load("res://scenes/props/moving_platform.tscn") as PackedScene).instantiate()
 		platform.name = "Platform_" + data.id
 		platform.configure(data)
 		add_scene_child(history, platforms, platform, stage)

@@ -1,0 +1,4 @@
+[mcp_servers.natsuki_playtest]
+command = "/bin/sh"
+args = ["tools/mcp_playtest/run.sh"]
+startup_timeout_sec = 20

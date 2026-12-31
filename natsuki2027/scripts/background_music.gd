@@ -5,7 +5,9 @@ var fade_tween: Tween
 
 func _ready() -> void:
 	bus = &"BGM"
-	stream = preload("res://assets/bgm/bgm_01.mp3")
+	var music: AudioStreamMP3 = load("res://assets/bgm/bgm_01.mp3")
+	music.loop = true
+	stream = music
 
 func start() -> void:
 	if fade_tween != null:

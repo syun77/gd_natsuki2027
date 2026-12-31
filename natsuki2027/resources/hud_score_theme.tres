@@ -1,6 +1,6 @@
 [gd_resource type="Theme" format=3 uid="uid://clkee6ikd4b30"]
 
-[ext_resource type="FontFile" uid="uid://djyl28bp2yobx" path="res://assets/fonts/PixelMplus10-Regular.ttf" id="1_aktja"]
+[ext_resource type="FontFile" path="res://assets/fonts/PixelMplus10-Regular.ttf" id="1_aktja"]
 
 [resource]
 default_font = ExtResource("1_aktja")

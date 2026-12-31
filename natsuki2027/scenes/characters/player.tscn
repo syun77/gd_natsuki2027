@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://bkcjfo8j82sw1"]
 
 [ext_resource type="Script" uid="uid://c47gugbrin03m" path="res://scripts/player.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://t8jhbgr6kktg" path="res://assets/characters/natsuki_idle.png" id="2"]
-[ext_resource type="Texture2D" uid="uid://bguqxp7elhkdd" path="res://assets/characters/natsuki_run.png" id="3"]
-[ext_resource type="Texture2D" uid="uid://dc8ciatug8okq" path="res://assets/characters/natsuki_jump.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/characters/natsuki_idle.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/characters/natsuki_run.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/characters/natsuki_jump.png" id="4"]
 [ext_resource type="Resource" uid="uid://cg8q5jqsbnmcs" path="res://resources/game_settings.tres" id="5"]
 [ext_resource type="Texture2D" path="res://assets/characters/natsuki_double_jump.png" id="6"]
 
