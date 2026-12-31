@@ -16,7 +16,7 @@ const ATLAS_PALETTES := {
 }
 const ITEM_NAMES := {
 	"spikes": "即死トゲ",
-	"one_up": "1UP",
+	"one_up": "+30秒",
 	"gum_box": "軽いブロック",
 	"baguette": "フランスパン",
 	"music_note": "音符",

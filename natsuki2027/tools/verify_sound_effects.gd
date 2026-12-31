@@ -12,7 +12,7 @@ func verify() -> void:
 		var clip: AudioStreamWAV = audio.clips[cue]
 		check(clip.get_length() > 0.0 and clip.loop_mode == AudioStreamWAV.LOOP_DISABLED, "Valid one-shot %s" % cue)
 		var voice = audio.play(cue)
-		check(voice.bus == (&"DUCKING" if cue in [&"checkpoint_voice", &"dead", &"one_up_voice"] else &"Master"), "Cue bus %s" % cue)
+		check(voice.bus == (&"DUCKING" if cue in [&"checkpoint_voice", &"dead"] else &"Master"), "Cue bus %s" % cue)
 	check(audio.get_child_count() == audio.clips.size(), "All registered cues overlap")
 	for i in 30:
 		audio.play(&"jump")

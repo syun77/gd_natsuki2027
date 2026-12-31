@@ -54,7 +54,9 @@ func verify() -> void:
 		if layer.get_child_count() != 1:
 			continue
 		var item = layer.get_child(0)
-		check(item.get_node("Sprite2D").texture.get_size() == Vector2(32, 32), "1UP texture is 32px")
+		var icon: Sprite2D = item.get_node("Sprite2D")
+		check(icon.texture.get_size() * icon.scale == Vector2(48, 48), "Clock displays at 48px")
+		check(item.get_node("CollisionShape2D").shape.radius == 36.0, "Pickup radius stays at 36px")
 		item.collected.connect(func(): pickups += 1)
 		box.position = item.global_position
 		await ticks()

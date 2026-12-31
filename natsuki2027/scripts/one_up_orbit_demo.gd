@@ -1,5 +1,5 @@
 extends Node2D
-## Standalone artwork display: 1UP hats orbit while their artwork stays upright.
+## Standalone artwork display: clocks orbit while their artwork stays upright.
 
 @export_range(80.0, 320.0, 1.0) var orbit_radius: float = 230.0
 @export_range(-180.0, 180.0, 1.0) var orbit_speed_degrees: float = 30.0

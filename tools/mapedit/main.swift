@@ -232,7 +232,7 @@ final class MapEdit: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFi
 
     private func placementName(for kind: String) -> String {
         let labels = [MapDocument.breakableKind: "破壊可能ブロック", "TerrainTiles": "地形", "OneWayPlatforms": "一方通行床", "GumPassBarriers": "バリア", MovingPlatform.kind: "移動床",
-                      "GumAnchors": "ガムアンカー", "Spikes": "即死トゲ", "GumBoxes": "可動ブロック", "Foods": "1UP", "Baguettes": "スター", "MusicNotes": "音符", MapDocument.checkpointKind: "チェックポイント"]
+                      "GumAnchors": "ガムアンカー", "Spikes": "即死トゲ", "GumBoxes": "可動ブロック", "Foods": "+30秒", "Baguettes": "スター", "MusicNotes": "音符", MapDocument.checkpointKind: "チェックポイント"]
         let name = String(kind.split(separator: "/").last ?? "")
         return canvas.placementStyle(for: kind)?.name ?? labels[kind]
             ?? (name == "PlayerSpawn" ? "スタート" : name == "Exit" ? "ゴール" : name)
@@ -498,7 +498,7 @@ final class MapEdit: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextFi
         variant.addItems(withTitles: variants.enumerated().map { index, id in
             let identifier = "\(id[0]) / \(id[1]),\(id[2]) / \(id[3])"
             if selected == MapDocument.breakableKind { return "茶色レンガ" }
-            if selected == "Foods" { return "1UP" }
+            if selected == "Foods" { return "+30秒" }
             if selected == "OneWayPlatforms", id[0] == 1, id[2] == 0, (0...3).contains(id[1]) {
                 return ["左端", "中間", "右端", "単独"][id[1]]
             }

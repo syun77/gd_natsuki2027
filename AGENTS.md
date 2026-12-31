@@ -24,7 +24,7 @@
 
 - 菜月さん references live in `images/菜月さん/` (菜月さん1.png, 菜月さん3.png, タイトル画面.png); appearance authority is `specs/natsuki-character-design.md`: blue ponytail, large pale-yellow hair ribbon, brown eyes, white sleeveless flared dress with waist bow and white shoes. Head-top rings are highlights, never a defining ornament. The entrance source now uses a white wide-brim summer hat with dark navy ribbon; lightly holding the brim with one hand is the basic pose. Entrance/exit and idle wear this hat; idle relaxes both arms; climbing uses both hands on rungs. Front waist bow and rear sash follow the approved source pair; see the specification. Other animation designs remain to be replaced.
 
-- Archived food art lives in images/foods/ as production references only. Runtime collectibles are 1UP hats; see specs/one-up-item-assets.md.
+- Archived food art lives in images/foods/ as production references only. Runtime collectibles are +30s clocks; see specs/one-up-item-assets.md.
 
 - Current setting/art direction is a pop-colored family restaurant: cream ceramic, coral/mint trim, painted frames and muted teal background. `theater_*` filenames remain the current resource identifiers. Edit both atlas copies together (`images/tilesets/` and `natsuki2027/assets/tilesets/`); `restaurant_tileset_source.png` is the color-edit source.
 
@@ -90,11 +90,9 @@
 
 - Shared runtime tuning lives in `resources/game_settings.tres` (schema: `scripts/game_settings.gd`), grouped for the Inspector. Game.Settings is assigned in game.tscn and passed to Player/Gum at ready; standalone Player has the same default asset. Aim Guide colors include alpha (0.9) and line width (2 px). See specs/game-settings.md.
 
-
 - Static corner wrapping is implemented in `gum_path.gd` / `gum_terrain_geometry.gd`; see specs/gum-wrapping.md. Collision-derived union corners (59 in saved stage), ordered pivots, <=1px endpoint sweep, total-path spring/length limit and terrain reactions. Dynamic obstacle wrapping is unsupported and releases explicitly. Run tools/verify_gum_path.gd alongside gum/controls/player/map suites.
 
 - Wrapping geometry uses edge-relative convex half-plane containment: Geometry2D.is_point_in_polygon misclassified near-edge points at section-04 coordinates, dropping valid shelf corners. Keep translated-shape, large-coordinate shelf and saved-map beam pivot regressions in verify_gum_path.gd.
-
 
 - Normal locomotion input velocity stays horizontal, including after collision projection; ladder climbing explicitly supplies vertical control; external velocity retains physical sliding/momentum. verify_player.gd covers both high-speed corner directions on actual physics ticks and stable landing.
 - Landing Diagnostics defaults OFF: [LandingDiagnostic] logs CONTROL_COLLISION_RESOLVED / HIGH_SPEED_LANDING (30-tick detail throttle), plus persistent unexpected control-Y diagnostics; includes incoming/control/external velocity, discarded Y, normals and gum state. See specs/game-settings.md.
@@ -119,9 +117,7 @@
 
 - Settings schema kick_speed is400 (current saved tuning400); other documented baseline values: coyote_time0.2, maximum_length400, camera_long_gum_zoom1.0. Keep specs/game-settings.md default descriptions aligned.
 
-
 - Floor and coyote kicks add world-up velocity; ceiling retains downward contact kicks; walls never grant kicks (wall contact permits an available coyote/double jump). Contact normals still own collision/friction, never floor launch direction. verify_player.gd includes real left/right tilted corner floor and delayed-coyote launches.
-
 
 - Manual gum tuning: extension180 px/s, shortening90 px/s, break margin240 px (manual cap160 at max400). Down immediately relaxes without clearing tension; existing above-cap natural length never snaps shorter on extension. Down wins over X, Up+Down relaxes/holds; X attached always consumes its release. Ceiling input/physics fixtures duplicate settings with max900 explicitly; saved gameplay settings stay400.
 
@@ -195,7 +191,7 @@
 
 - Speed afterimages: Player calls player_afterimages.gd after animation/deformation, using actual fixed-step world displacement speed (default100px/s). Frozen nearest-filtered Sprite2D snapshots fade1s, interval0.1s, max8; shared Player Afterimages settings. Child lifecycle clears on restart; run tools/verify_player_afterimages.gd.
 
-- 1UP scene tiles use assets/items/one_up_tileset.tres on Foods. All11 alternative IDs instantiate scenes/items/one_up.tscn;32px image at Sprite2D scale2 (64px display)/36px pickup radius. stage_layout.gd ONE_UPS owns36 fixture placements. Keep Foods IDs/cells for MapEdit; never regenerate manually edited maps.
+- Clock scene tiles use assets/items/one_up_tileset.tres on Foods. All11 alternative IDs instantiate scenes/items/one_up.tscn;32px image at Sprite2D scale1.5 (48px display)/36px pickup radius. stage_layout.gd ONE_UPS owns36 fixture placements. Keep Foods IDs/cells for MapEdit; never regenerate manually edited maps.
 
 - Top-level afterimage sprites use absolute Z one below the source artwork's accumulated CanvasItem Z; show_behind_parent alone does not establish their order behind Player.
 
@@ -203,9 +199,9 @@
 
 - Hit shockwave uses gum_hit_shockwave.gd and shaders/gum_hit_shockwave.gdshader via adhesion_started; frozen world center, max4 local screen-refraction quads at Z4, no physics effects. Shared Gum Hit Shockwave settings; restart clears. See specs/gum-hit-shockwave.md and tools/verify_gum_hit_shockwave.gd.
 
-- 1UP gum hits enter REELING: Game locks Player across arrival/completion ticks, resets all velocities and skips movement/gravity; Gum moves the item to visual hand at 1UP Collection/one_up_reel_speed600. Z/X ignored while pulling; success grants one consumed world-up Z jump (no autojump/stacking); target loss grants none. Normal terrain/rigid spring unchanged. Gum ray mask53 includes areas; terrain-only wrapping fixtures clear Foods. See specs/one-up-gum-reel.md and tools/verify_one_up_reel.gd.
+- Clock gum hits enter REELING: Game locks Player across arrival/completion ticks, resets all velocities and skips movement/gravity; Gum moves the item to visual hand at Time Item Collection/one_up_reel_speed600. Z/X ignored while pulling; success grants one consumed world-up Z jump (no autojump/stacking); target loss grants none. Normal terrain/rigid spring unchanged. Gum ray mask53 includes areas; terrain-only wrapping fixtures clear Foods. See specs/one-up-gum-reel.md and tools/verify_one_up_reel.gd.
 
-- 1UP collection PixelFX burst: `images/effects/one-up-collect.mjs` wraps collect-burst (2× speed, restaurant palette); matching one_up_collect.png runtime copy,112×108 cells/5×5/22frames/30fps. one_up_collectible.collect spawns stage-owned world-frozen one_up_collect_effect.gd at collection center for0.7s (both contact/reel, once); no effect on initial gum hit. See specs/one-up-collect-effect.md and tools/verify_one_up_collect_effect.gd.
+- Clock collection PixelFX burst: `images/effects/one-up-collect.mjs` wraps collect-burst (2× speed, restaurant palette); matching one_up_collect.png runtime copy,112×108 cells/5×5/22frames/30fps. one_up_collectible.collect spawns stage-owned world-frozen one_up_collect_effect.gd at collection center for0.7s (both contact/reel, once); no effect on initial gum hit. See specs/one-up-collect-effect.md and tools/verify_one_up_collect_effect.gd.
 
 - One-way drop: grounded Down+fresh Z (pad Down+Cross) suppresses kick and temporarily clears player mask bit8; restores after feet descend58px or0.5s. Minimum descent60px/s, horizontal momentum retained, coyote consumed; solid floors retain normal kicks. See specs/one-way-platforms.md; verify_one_way.gd covers drop/restoration/solid floor.
 
@@ -213,7 +209,7 @@
 
 - Textureless Polygon2D ignores its UV array in Godot4.5; shockwave radial coordinates must use vertex position/quad_radius varying. Run verify_gum_hit_shockwave_render.gd without --headless for GPU pixel regression; before/after captures live in /tmp.
 
-- Jump buffering: Player Movement/jump_buffer_time defaults0.12s (0 disables), floor-only pending input executes on first supported physics tick; success/drop/reset/reel clears. Special gum/1UP/wall/ceiling actions require fresh presses. Run tools/verify_jump_buffer.gd with player/controls/one-way/one-up-reel suites.
+- Jump buffering: Player Movement/jump_buffer_time defaults0.12s (0 disables), floor-only pending input executes on first supported physics tick; success/drop/reset/reel clears. Special gum/clock/wall/ceiling actions require fresh presses. Run tools/verify_jump_buffer.gd with player/controls/one-way/one-up-reel suites.
 
 - Ladder source artwork: `images/restaurant_ladder.png`,1024×1536 transparent RGBA, front-facing mint rails/cream rungs/coral fittings; runtime copy under `assets/props/`, used by the ladder scene.
 
@@ -223,7 +219,7 @@
 
 - Ladder climb animation: `images/normalized/natsuki_climb.png` and matching runtime copy,512×256/two256px cells,4px pixel clusters/baseline232. Back-facing alternating left-hand/right-foot then right-hand/left-foot; climb_animations.tres6fps, neutral pauses and no facing flip. Generated sheet source is images/natsuki_climb_sheet_source.png.
 
-- Checkpoints: reusable feet-origin scenes/props/checkpoint.tscn under TheaterStage/Checkpoints; stage_layout.gd CHECKPOINTS owns5 placements. Player-only non-solid trigger;8-frame4x2 sign (restaurant_checkpoint_flip_source.png), inactive muted-coral flag → active mint check, stops on check without rebound; Sprite2D scale0.13 preserves approx58px size. Pit/spike deaths call Game.restart(true), restoring last touched node via consumed scene-scoped SceneTree metadata; manual R/menu Retry restart clears it. Reload resets world/1UP/gum/velocity. See specs/checkpoints.md; run tools/verify_checkpoints.gd with spikes/controls/map suites.
+- Checkpoints: reusable feet-origin scenes/props/checkpoint.tscn under TheaterStage/Checkpoints; stage_layout.gd CHECKPOINTS owns5 placements. Player-only non-solid trigger;8-frame4x2 sign (restaurant_checkpoint_flip_source.png), inactive muted-coral flag → active mint check, stops on check without rebound; Sprite2D scale0.13 preserves approx58px size. Pit/spike deaths call Game.restart(true), restoring last touched node via consumed scene-scoped SceneTree metadata; manual R/menu Retry restart clears it. Reload resets world/clock/gum/velocity. See specs/checkpoints.md; run tools/verify_checkpoints.gd with spikes/controls/map suites.
 
 - Background decorations: `restaurant_background_decor.png` in images/tilesets and runtime assets/tilesets is384×384 RGBA/16 stamps of96px. Dedicated background_decor_tileset.tres uses32px grid/source0/3×3-cell stamps at atlas coordinates0/3/6/9; BackgroundDecor is collision-free behind terrain. Layout.BACKGROUND_DECOR owns theater_stage's42 placements; shared background_decor.gd builds layer. tools/install_background_decor.gd updates only decor without full map regeneration. See specs/restaurant-background-decor.md and verify_background_decor.gd (-- --render for native capture).
 
@@ -237,21 +233,21 @@
 
 - Gum visual origin is a bounded player-local hand offset (Gum Appearance/gum_hand_follow_speed360px/s), updated once after deformation in normal and one-up-lock simulation; gum_visual_target returns raw pose sample. Renderer getters never advance tracking; player world translation follows immediately. Physics chest origin unchanged. verify_gum_hand_origin.gd covers pose/mirror/deformation/timestep/lock behavior.
 
-- Gameplay SFX: root sounds/*.wav originals (non-2 variants) copied to assets/sounds; SoundEffects autoload owns up to24 overlapping non-positional one-shots and survives scene reload. Cue timing/spec: specs/sound-effects.md; verify_sound_effects.gd. Pull plays on first contraction step/relaxed restart (including 1UP reel), checkpoint only first activation, manual restart silent.
+- Gameplay SFX: root sounds/*.wav originals (non-2 variants) copied to assets/sounds; SoundEffects autoload owns up to24 overlapping non-positional one-shots and survives scene reload. Cue timing/spec: specs/sound-effects.md; verify_sound_effects.gd. Pull plays on first contraction step/relaxed restart (including clock reel), checkpoint only first activation, manual restart silent.
 
 - `pixelfx/` is an independent nested upstream clone, untracked by the game repository and locally hidden via `.git/info/exclude` (not a submodule). `images/effects/*.mjs` import its core for asset authoring; preserve the checkout when adjusting Git visibility.
 
-- Double jump: one fresh airborne Z/Cross impulse, refreshed on floor or successful non-1UP gum adhesion; existing contact/coyote/gum-release/1UP/ladder jumps take priority without consuming it. Initial/contact/special jumps use kick_speed, spinning air jump uses Player Double Jump/double_jump_kick_speed (default300); vertical speed assignment for air jumps, gum-style downward cancellation for gum release; sprite-only rotation persists until landing/ladder/reset/non-1UP gum adhesion. Motion reset/reeling clears spin without restoring air allowance. See specs/player-controller.md and tools/verify_double_jump.gd; exhausted-air fixtures isolate landing-buffer/rejection tests.
+- Double jump: one fresh airborne Z/Cross impulse, refreshed on floor or successful non-clock gum adhesion; existing contact/coyote/gum-release/clock/ladder jumps take priority without consuming it. Initial/contact/special jumps use kick_speed, spinning air jump uses Player Double Jump/double_jump_kick_speed (default300); vertical speed assignment for air jumps, gum-style downward cancellation for gum release; sprite-only rotation persists until landing/ladder/reset/non-clock gum adhesion. Motion reset/reeling clears spin without restoring air allowance. See specs/player-controller.md and tools/verify_double_jump.gd; exhausted-air fixtures isolate landing-buffer/rejection tests.
 
-- Rotation-jump tuck source: images/natsuki_double_jump.png,1254×1254 transparent RGBA single right-facing knees-hugged pose. Runtime copy assets/characters/natsuki_double_jump.png is byte-identical; player.tscn double_jump uses AtlasTexture region(328,145,606,935), sprite-only0.175 source scale on top of normal0.3125. Outbound spin prioritizes tuck; non-1UP adhesion stops spin and restores ordinary gum poses; mirrored/rotated visual hand uses crop-relative(143,194). See specs/character-sprite-audit.md.
+- Rotation-jump tuck source: images/natsuki_double_jump.png,1254×1254 transparent RGBA single right-facing knees-hugged pose. Runtime copy assets/characters/natsuki_double_jump.png is byte-identical; player.tscn double_jump uses AtlasTexture region(328,145,606,935), sprite-only0.175 source scale on top of normal0.3125. Outbound spin prioritizes tuck; non-clock adhesion stops spin and restores ordinary gum poses; mirrored/rotated visual hand uses crop-relative(143,194). See specs/character-sprite-audit.md.
 
 - Double-jump visual speed is shared Player Double Jump/double_jump_rotation_speed in rev/s (default3.0;0 freezes current angle); read live per step, physics/pose unchanged. verify_double_jump.gd checks custom/live/zero speed and momentum invariants.
 
 - Double-jump spin follows current sprite.flip_h after pose selection: right clockwise/left counterclockwise, midair reversal retains angle, neutral retains facing. fposmod wraps signed rotation; settings speed is magnitude. verify_double_jump.gd exercises real left/right/neutral input with custom/zero speeds and fixed collision/momentum.
 
-- Gum._attach_hit notifies Player.on_gum_attached only for non-1UP terrain/rigid/ring hits: one-shot air-jump refill and immediate rotation/pose/scale reset with unchanged velocities. 1UP retains reset_motion/reel reward rules. verify_double_jump_gum.gd covers actual Game flight→adhesion→release→air jump, held-attachment no-refill and 1UP exclusion.
+- Gum._attach_hit notifies Player.on_gum_attached only for non-clock terrain/rigid/ring hits: one-shot air-jump refill and immediate rotation/pose/scale reset with unchanged velocities. clock retains reset_motion/reel reward rules. verify_double_jump_gum.gd covers actual Game flight→adhesion→release→air jump, held-attachment no-refill and clock exclusion.
 
-- Kick tuning is independent: Player Movement/kick_speed controls initial/contact/coyote/gum-release/1UP/ladder jumps; Player Double Jump/double_jump_kick_speed controls spinning air jumps only. Current saved values400/300; preserve user tuning. verify_double_jump.gd uses distinct310/470 fixtures and verifies gum-release priority.
+- Kick tuning is independent: Player Movement/kick_speed controls initial/contact/coyote/gum-release/clock/ladder jumps; Player Double Jump/double_jump_kick_speed controls spinning air jumps only. Current saved values400/300; preserve user tuning. verify_double_jump.gd uses distinct310/470 fixtures and verifies gum-release priority.
 
 - Double-jump launch directly assigns external_velocity.y = -double_jump_kick_speed, replacing upward/downward momentum and current-tick gravity while preserving X; gravity resumes next tick. Other jump types retain existing compensation. verify_double_jump.gd covers72 combinations of gravity/timestep/vertical+horizontal speed.
 
@@ -262,7 +258,7 @@
 - Checkpoint PixelFX: images/effects/checkpoint-{idle,activate}.mjs → tools/build_checkpoint_effects.mjs exports idle/active60-frame96×96 loops and activation25-frame128×96 burst to source/runtime. checkpoint_effect.gd owns art-only child sprites;0.4s stars/0.8s end, no replay on repeated contact or respawn. Both idle variants alternate50px rising side trails and up to10px top stars (1s side offset/2s cycle), cream/coral inactive and mint/cream active; activation uses2px arcs/up to9px stars with subtle local glow. See specs/checkpoints.md; verify_checkpoints.gd covers lifecycle.
 - Local PixelFX Painter expects numeric colors (`hex()` or `fit()`), not raw hex strings; `px(x,y,c)` ignores extra alpha arguments. Use a zero-length `line` for a fading pixel and epsilon-safe end-time checks for transparent final frames.
 
-- 1UP availability sparkles: PixelFX source images/effects/one-up-idle.mjs, regenerate with tools/build_one_up_idle_effect.mjs;96px cells/60frames/30fps/2s. one_up_collectible owns one_up_idle_effect child with position-based phase; being_pulled setter immediately hides/restores it, collection hides before success burst. See specs/one-up-idle-effect.md; verify_one_up_collect_effect.gd covers lifecycle.
+- Clock availability sparkles: PixelFX source images/effects/one-up-idle.mjs, regenerate with tools/build_one_up_idle_effect.mjs;96px cells/60frames/30fps/2s. one_up_collectible owns one_up_idle_effect child with position-based phase; being_pulled setter immediately hides/restores it, collection hides before success burst. See specs/one-up-idle-effect.md; verify_one_up_collect_effect.gd covers lifecycle.
 
 - Hanging-only waypoint pulley: scenes/props/pulley_trolley.tscn + scripts/pulley_trolley.gd; Game at(944,384), F5 only. Bind existing Gum.adhesion_started: each fresh hit requests one segment, moving hits ignored/no queue, arrival waits, detach does not stop motor. Export local2D route_points(default80/184/288 on X), LOOP or PING_PONG(default), speed140/force18000. Force servo + per-segment native GrooveJoint2D retain real reciprocal gum physics; no tween/velocity overwrite. Carriage bit16/mask0, only pad(0,42) collides with gum; player/props pass through. Single-wheel PNG/atlas, generated dark route rails. See specs/pulley-trolley.md; verify_pulley_trolley.gd.
 
@@ -298,7 +294,7 @@
 
 - Music note:32px transparent source in `images/items/`, identical runtime copy `assets/items/music_note.png`; `scenes/items/music_note.tscn` uses shaders/music_note.gdshader for3s local highlight plus4s±32deg yaw; compensated face width>=94%, ~2px extruded sides, no root/sprite scaling or sensor deformation. Both clocks have positional phases/pause support. Player-only18px contact pickup: hide/item sound/one-shot collected() then free; no score/gum reeling. F6 `scenes/music_note_preview.tscn`; run tools/verify_music_note.gd. See specs/music-note-item-assets.md.
 
-- MusicNotes is an editable scene-tile layer in retained Time Attack and restaurant verification maps; TileSet `assets/items/music_note_tileset.tres`, authored cells `scripts/music_note_layout.gd`. Keep saved cells/arrays aligned; restaurant generator shares helper. Player-only contact pickup; stage reload restores notes, shared score awards10 points. verify_music_note_placement.gd checks actual scene instances and terrain/platform/spike/1UP clearance.
+- MusicNotes is an editable scene-tile layer in retained Time Attack and restaurant verification maps; TileSet `assets/items/music_note_tileset.tres`, authored cells `scripts/music_note_layout.gd`. Keep saved cells/arrays aligned; restaurant generator shares helper. Player-only contact pickup; stage reload restores notes, shared score awards10 points. verify_music_note_placement.gd checks actual scene instances and terrain/platform/spike/clock clearance.
 
 - Current verify_stage_route.gd fails at first upward shot with saved/default attachment_range160 (fixture documents240/222px chest-to-beam). Reproduced with MusicNotes removed; do not treat this as a note placement regression or silently raise user tuning.
 
@@ -337,7 +333,7 @@
 
 - MapEdit placement display overrides use the BungeeGumMapEdit UserDefaults suite, keyed by placement ID. Canvas, minimap and palette share these styles; exchange IDs remain unchanged.
 
-- Foods is the current MapEdit exchange layer key for 1UP. All11 scene tile IDs and existing placements are preserved; labels display1UP and tile resource is assets/items/one_up_tileset.tres.
+- Foods is the current MapEdit exchange layer key for clock. All11 scene tile IDs and existing placements are preserved; labels display +30秒 and tile resource is assets/items/one_up_tileset.tres.
 
 - Replace the right palette scroll view’s entire document grid on refresh. Reusing a layer-backed NSGridView by removing rows left stale button drawings over new labels.
 
@@ -349,7 +345,7 @@
 
 - MapEdit can paint instant-death spikes in Theater and Time Attack via Spikes and the shared spike_tileset.tres. Time Attack starts with an empty layer; Game owns both overlap and swept death detection.
 
-- Checkpoint death reload carries Game.collected_items (original parent path + placed local position) and score via RESPAWN_META; 1UP reeling never changes identity. 1UP/contact pickups register recursively after TileMapLayer.update_internals. Manual retry/new entry resets items; Time Attack death at entrance also preserves them. verify_time_attack.gd covers all three pickup types and repeated death.
+- Checkpoint death reload carries Game.collected_items (original parent path + placed local position) and score via RESPAWN_META; clock reeling never changes identity. clock/contact pickups register recursively after TileMapLayer.update_internals. Manual retry/new entry resets items; Time Attack death at entrance also preserves them. verify_time_attack.gd covers all three pickup types and repeated death.
 
 - Air counter-steering in Player.simulate clears external_velocity.x when move axis opposes it, after Gum.step force and before movement. Only when gum is disconnected; attached swings preserve X even with held opposite input. Detach-jump enables braking in the same tick. Neutral/same-direction and Y momentum remain, grounded uses friction. verify_player.gd covers mirrored free-flight braking, held-force cancellation, real attached momentum and detach-jump transition.
 
@@ -359,7 +355,7 @@
 
 - Overlapping-ring shots: _step_outbound root visibility excludes only the tip-hit anchor cell RID via _cast_segment optional excluded_rid. hit_from_inside otherwise detects the same ring twice and rejects as BLOCKED PATH. Keep player exclusion and all other blockers; verify_gum_anchors covers center/±20px offsets × five shot directions and next-tick retention.
 
-- Pickup rewards: stars30, notes10, 1UP adds one life with no score. score_popup.spawn_text displays1UP; placement identity/lives/score persist on death. verify_lives/verify_time_attack cover exact rewards and duplicate safety.
+- Clock pickups grant +30s once via touch or reel, with item SE only. Game.time_limit starts at180 and changes by ±30 per pickup/miss. Preserve it and collected identities across checkpoint reloads. Keep elapsed independent for best times. Run verify_time_changes.gd and verify_time_attack.gd (real time for title door audio).
 
 - Score popup font/size/fill/outline/width are owned solely by resources/score_popup_theme.tres (Theme default font/size and Label colors/constants); score_popup.gd has no local style overrides. Edit this resource independently of debug_theme.tres.
 
@@ -383,7 +379,7 @@
 
 - Free falling speed uses Player Movement/max_fall_speed (default600px/s); player.gd caps downward velocity after jump resolution, before contact solving. Any connected gum (taut/slack) bypasses; detach resumes immediately. Horizontal/upward momentum stays unchanged. verify_player.gd covers default/custom cap and detach; coyote compensation fixture raises cap to isolate compensation.
 
-- Notes/stars share ContactPickup score_item cue (sounds/item3.wav and identical runtime copy); 1UP retains item.wav via item cue.
+- Notes/stars share ContactPickup score_item cue (sounds/item3.wav and identical runtime copy); clock uses item.wav via item cue.
 
 - MapEdit one-way floor category uses OneWayPlatforms on both supported stages; preserve the empty collision-enabled layer in Time Attack and its generator. Source1 atlas x0/1/2/3 means left/middle/right/single. Old imported sessions need a fresh Godot copy to expose newly added layers.
 
@@ -395,7 +391,7 @@
 
 - Replay camera uses current shared Camera Normal Zoom each applied frame via replay.tscn exported settings Resource; saved camera center is retained. Recorded zoom is unused; changing settings affects existing replays without re-recording. verify_replay covers post-recording/shared and per-frame zoom changes.
 
-- Standalone scenes/test.tscn displays Natsuki with11 upright1UP hats orbiting via scripts/one_up_orbit_demo.gd; F6 previews, no gameplay logic.
+- Standalone scenes/test.tscn displays Natsuki with11 upright +30s clocks orbiting via scripts/one_up_orbit_demo.gd; F6 previews, no gameplay logic.
 
 - Confirmed game_settings baseline: double jump300px/s/3rev/s; afterimages100px/s, interval0.1s, lifetime1s, RGBA(1,0.72156864,0.8509804,0.23529412); shockwave80px/0.6s/5px/0.18; camera normal zoom1.5. Script defaults match saved Resource tuning.
 
@@ -463,42 +459,33 @@
 
 - Time Attack is the sole runtime ruleset: Game always times/saves results; no mode flag/catalog/Stage Mode courses. F5 opens playable title.tscn; its goal opens game_time_attack.tscn; pause and replay return to title.tscn. game.tscn/theater_stage are shared physics/editor fixtures, not a selectable mode. Base-scene props are fixtures; replacing stage_scene discards them.
 
-- 1UP artwork proposal lives in specs/one-up-item-art.md: 32px transparent white summer hat/navy band/pale-yellow ribbon plus readable 1UP text. Transparent trial source: images/items/one_up_hat_trial_source.png. Final32px images/items/one_up_hat.png and identical runtime copy are integrated with lives.
-
 - Time Attack camera right limit comes from game_time_attack.tscn stage_width (22144px = 692×32). Keep it aligned with stage/MapEdit width when resizing; verify_camera.gd checks actual scrolling beyond the former6144px limit and right-edge clamping.
-
-- Residual lives: Game owns total lives_remaining=3, HUD reserves2. _begin_death consumes once;0 reserves death means GAME OVER. restart(true) preserves lives/collected identities; manual retry resets. Game-over pauses physics, permits R/retry/title, excludes debug/pickups and never saves an unfinished best/replay. Run verify_lives.gd.
 
 - Death hat visual sample: `images/samples/natsuki_death_hat/preview.gif` (13.44s loop, quarter-speed descent; sway period 1.25s), transparent `hat_source.png`, reproducible Pillow `render_sample.py`; see `specs/death-hat-animation-sample.md`. Runtime `player_death_effect.gd` uses the same motion with `assets/effects/player_death_hat.png`; Game shows it for0.6s then respawns/ends the run. Display scale0.6 gives ~35px opaque width matching idle hat; preserve this base scale when applying flutter pitch. Head offset is32px above swept body center. Fall/R remain immediate. See specs/player-death-hat-effect.md and verify_spikes.gd. Navy ribbon belongs to hat, yellow ribbon belongs to hair.
 
-- Death smoke uses PixelFX `images/effects/player-death-smoke.mjs`; rebuild PNG/JSON/contact/runtime with `export-player-death-smoke.mjs` (connected Node import works when shell node is absent).96px cells/5×4/19frames/30fps/0.6s/pivot48. `player_death_effect.gd` steps it with hat; smoke child is top_level/world-fixed at body center/Z7, hat Z8. Preserve independent smoke scale/rotation and0.6s respawn. verify_spikes covers transforms/frames/lifecycle; run lives/replay/pause too.
-
-- 1UP帽子のゲーム内表示はSprite2Dのみscale(2,2)、32px原画を64px表示。Foodsセル中心と取得/ガム判定半径36pxは維持する。
+- Death smoke uses PixelFX `images/effects/player-death-smoke.mjs`; rebuild PNG/JSON/contact/runtime with `export-player-death-smoke.mjs` (connected Node import works when shell node is absent).96px cells/5×4/19frames/30fps/0.6s/pivot48. `player_death_effect.gd` steps it with hat; smoke child is top_level/world-fixed at body center/Z7, hat Z8. Preserve independent smoke scale/rotation and0.6s respawn. verify_spikes covers transforms/frames/lifecycle; run time_changes/replay/pause too.
 
 - Dormant replay implementation owns BackgroundMusic.start on valid playback entry and stop on exit; restart begins music anew, pause/end menu uses the existing tree pause behavior. Game retains independent death-reload continuity. verify_replay.gd covers entry/restart/title entry/exit music lifecycle.
 
-- LIFE × 0 warning is owned by Game._update_lives: bound looping Tween alternates opaque white/red every0.35s (0.7s cycle); tree pause freezes it, 1UP restoring reserves kills tween and resets white. verify_lives.gd covers blink/recovery.
-
-- Clear results: specs/clear-results.md; Game counts explicit ContactPickup.Kind NOTE/STAR and preserves counts across death. Adds1000 once before ReplayStore.finish. clear_results.gd pauses world with BGM ALWAYS until Game exit restores PAUSABLE. Mouse-only buttons use FOCUS_NONE and consume non-mouse input; R/Esc/OPTIONS cannot dismiss results. verify_time_attack/replay/lives/stage_exit cover integration.
+- Clear results: specs/clear-results.md; Game counts explicit ContactPickup.Kind NOTE/STAR and preserves counts across death. Adds1000 once before ReplayStore.finish. clear_results.gd pauses world with BGM ALWAYS until Game exit restores PAUSABLE. Mouse-only buttons use FOCUS_NONE and consume non-mouse input; R/Esc/OPTIONS cannot dismiss results. verify_time_attack/replay/time_changes/stage_exit cover integration.
 
 - Clear display timing: stage_exit.gd waits for landing and approach at120px/s, then door open0.4/fade0.5/close0.4s and actual door_close voice completion. Game observes completion inside exit_door.step, then _clear_stage presents results once. ReplayStore.finish is a no-op while replay is disabled.
 
 - Clear results show item icons/counts/subtotals without item-name text or mouse guidance; title is the sole action. clear_results.gd reveals top-down (0.15s fade +0.12s spacing), preserving layout, enabling title only after final reveal. Mouse-only input remains.
 
-- Time Attack uses Game.TIME_LIMIT=180s, elapsed preserved for finish records/death respawn; HUD Timer counts remaining ceil seconds and TimeGauge tracks remaining time. <=30s flashes white/red every0.35s; timeout reuses game-over pause/menu as TIME UP without clear bonus/best update. verify_time_attack.gd covers threshold/expiry/retry.
+- Time Attack uses Game.INITIAL_TIME_LIMIT=180s, elapsed preserved for finish records/death respawn; HUD Timer counts remaining ceil seconds and TimeGauge tracks remaining time. <=30s flashes white/red every0.35s; timeout reuses game-over pause/menu as TIME UP without clear bonus/best update. verify_time_attack.gd covers threshold/expiry/retry.
 
-- HUD/TimeGauge in game.tscn uses explicit StyleBoxFlat fill (opaque user green) and background (same green alpha0.25) so elapsed area stays faint; preserve user HUD positioning.
+- HUD/TimeGauge in game.tscn uses white StyleBoxFlat fill and background (alpha0.25). Keep both white: Game caches the scene Modulate green and switches it to red/white in sync with digits at <=30s. Tinting a green fill red makes it nearly black.
 
-- Clear scoring adds CLEAR_BONUS1000 plus ceil(max(180-elapsed,0))×10 once; Game._remaining_seconds shares HUD rounding. Frozen result_data includes remaining_seconds/time_bonus; results show breakdown, ReplayStore.finish follows total update. verify_time_attack covers fractional seconds, repeat prevention, zero lower bound and replay score.
+- Clear scoring adds CLEAR_BONUS1000 plus ceil(max(time_limit-elapsed,0))×10 once; Game._remaining_seconds shares HUD rounding. Frozen result_data includes remaining_seconds/time_bonus; results show breakdown, ReplayStore.finish follows total update. verify_time_attack covers fractional seconds, repeat prevention, zero lower bound and replay score.
 
-- Game._present_results shares frozen result data/UI for clear, last-life GAME OVER and TIME UP. Only clear awards/displays bonuses and best; failures keep item score and completed replay records unchanged. All results use sequential reveal, mouse-only title button, paused world/BGM continuing. verify_lives/time_attack cover both failure endings.
+- Game._present_results shares frozen result data/UI for clear, TIME UP. Only clear awards/displays bonuses and best; failures keep item score and completed replay records unchanged. All results use sequential reveal, mouse-only title button, paused world/BGM continuing. verify_time_changes/time_attack cover timeout.
 
-- Game death_voice stores SoundEffects.play(dead) returned AudioStreamPlayer and processes during pause. Game-over waits its actual finished signal (already ended/no voice => immediate); timeout has no death SE or fixed delay. verify_lives awaits real audio completion.
+- Time expiry stops play immediately. A fatal miss waits for the actual death_voice.finished signal before TIME UP results. Natural timeout presents immediately.
 
 - Controller InputMap is standard any-device Joypad, not DS4-specific: buttons0/2/6 map to jump/gum/pause (Xbox A/X/Menu). Windows controller hardware remains unverified; results UI is intentionally mouse-only, so gameplay pad support does not imply full pad-only navigation.
 
 - Title is a safe playable1280×768 stage: title.tscn owns root-level terrain/player/gum/VFX; title.gd extends Game and reuses _step_player fixed-step controls, without timer/lives/record/BGM start. Reach the raised right door to start clean Time Attack after shared door animation/audio; R reloads title. No START/replay Buttons. Title has no background image (shared teal clear color), two192×32px attachable shelves and four functional source2 rings at cells(8,16)/(16,16)/(24,16)/(29,16), using shared TileSet and quadrant1. Edit title.tscn directly. See specs/title-screen.md; verify_time_attack checks a real walk/jump route and goal entry.
-
 
 - When replay is enabled, startup replay loading must stay off the main thread: a real40MB compressed replay blocked title rendering before scene ready. ReplayStore Thread decodes/validates, main _process adopts and emits availability_changed; title/pause update via node-bound methods (global-signal lambdas can outlive freed buttons). Store ALWAYS processing needs explicit paused guard for physics recording. Steam editor is Godot4.7.2 at ~/Library/Application Support/Steam/steamapps/common/Godot Engine/Godot.app; /Applications/Godot_mono remains4.5.1.
 
@@ -512,9 +499,7 @@
 
 - Results audio: Game enables BGM low-pass (effect1/1200Hz) when presenting any result and keeps music processing while paused; return_to_title preserves the Autoload across immediate transition and calls fade_out(1.0); clear_results plays score_item at each non-separator reveal start using ALWAYS voices. BackgroundMusic.start cancels fade, disables low-pass and restores volume; verify_time_attack covers pause/fade/reveal/restart.
 
-- Checkpoint first activation plays checkpoint SE plus checkpoint_voice (assets/sounds/vo_checkpoint.wav); restoration/repeated contact stays silent. BackgroundMusic routes to BGM, checkpoint_voice, one_up_voice (vo_1up.wav) and dead to DUCKING; default_bus_layout.tres BGM compressor sidechains DUCKING (-24dB/8:1/10ms attack/300ms release). Other SE use Master. verify_sound_effects checks routing/layout and single activation.
-
-- OneUpCollectible.collect plays item SE plus one_up_voice only after collection guards; touch and gum reel share this path. verify_lives checks duplicate collection produces one SE/voice pair and DUCKING routing.
+- Checkpoint first activation plays checkpoint SE plus checkpoint_voice (assets/sounds/vo_checkpoint.wav); restoration/repeated contact stays silent. BackgroundMusic routes to BGM, checkpoint_voice, and dead to DUCKING; default_bus_layout.tres BGM compressor sidechains DUCKING (-24dB/8:1/10ms attack/300ms release). Other SE use Master. verify_sound_effects checks routing/layout and single activation.
 
 - Main Time Attack scenery is authored directly in scenes/stages/time_attack.tscn/BackgroundDecor:42 stamps (18 windows/8 grounded plants/16 paintings), z=-5, collision disabled. Use existing background_decor_tileset.tres; do not apply the theater-only decor installer/layout to this hand-edited map. Preserve gameplay layers/shapes/markers when decorating.
 
@@ -534,4 +519,4 @@
 
 - Gum.step stores last_display via _world_display_points before Player.simulate. _draw builds display points again after movement. Profile this visual sampling separately from GumPath.update and its nested geometry.refresh. Game prewarms geometry in _ready. Keep in-place shape, layer and transform checks alongside node membership invalidation; verify_gum_path.gd covers both. Preserve straight-span sample spacing for return playback. sprint_clear has no pivots in its measured connected steps, so use verify_gum_path for wrap changes.
 
-- Off-screen rendering and simulation are separate. Game._process drives stage_visuals.gd for note, hat idle and checkpoint effect loops within a 96px padded viewport. Stationary art uses 512px columns, movable hats use current positions. Standalone previews self-process. verify_checkpoints covers catch-up, activation, canceled reels and removal. Game explicitly steps every MovingPlatform each physics tick. Keep platform phase, pickup collision and gum targets independent of camera visibility.
+- Off-screen rendering and simulation are separate. Game._process drives stage_visuals.gd for note, clock idle and checkpoint effect loops within a 96px padded viewport. Stationary art uses 512px columns, movable clocks use current positions. Standalone previews self-process. verify_checkpoints covers catch-up, activation, canceled reels and removal. Game explicitly steps every MovingPlatform each physics tick. Keep platform phase, pickup collision and gum targets independent of camera visibility.

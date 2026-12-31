@@ -86,14 +86,14 @@ async def verify():
             for trial in report["trials"]:
                 result = trial["result"]
                 assert result["cleared"] and not result["debug"] and result["caption"] == "STAGE CLEAR!"
-                assert 0 < result["elapsed"] < 180 and result["bonus"] == 1000
+                assert 0 < result["elapsed"] and result["remaining_seconds"] > 0 and result["bonus"] == 1000
                 assert trial["exit_tick"] < trial["tick"]
                 events = trial["events"]
                 assert [event["event"] for event in events[4:]] == [
                     "first_climb", "spike_crossing", "box_corridor", "moving_platforms",
                     "high_rings", "final_shaft", "goal_ledge", "exit_entered", "stage_clear"]
                 # Door-close audio finishes in wall time. Compare through trigger entry.
-                route = (events[:-1], result["elapsed"], result["score"], trial["lives"])
+                route = (events[:-1], result["elapsed"], result["score"], trial["remaining_seconds"])
                 if reference_run is None:
                     reference_run = route
                 assert reference_run == route

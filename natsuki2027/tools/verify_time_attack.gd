@@ -120,7 +120,7 @@ func verify() -> void:
 		pickup.collect()
 		pickup.collect()
 		check(game.score == score_before + {"Foods": 0, "Baguettes": 30, "MusicNotes": 10}[layer_name], "pickup scores once: " + layer_name)
-	check(game.note_count == 1 and game.star_count == 1, "Pickup kinds count once, 1UP excluded")
+	check(game.note_count == 1 and game.star_count == 1, "Pickup kinds count once, +30秒 excluded")
 	var collected_score: int = game.score
 	for death in 2:
 		game.restart(true)
@@ -262,15 +262,25 @@ func verify() -> void:
 	game.set_physics_process(false)
 	check(game.timer_label.text == "TIME 3:00" and game.timer_gauge.value == 180.0, "Countdown starts full at three minutes")
 	game._physics_process(game.entrance.TOTAL_TIME)
+	var fill: StyleBoxFlat = game.timer_gauge.get_theme_stylebox("fill")
+	var track: StyleBoxFlat = game.timer_gauge.get_theme_stylebox("background")
+	var green: Color = game.timer_gauge.modulate * fill.bg_color
+	check(green.g > green.r and green.g > green.b, "Timer starts green")
 	game.elapsed = 149.99
 	game._update_timer()
 	check(game.timer_label.modulate == Color.WHITE, "No warning before thirty seconds")
 	game.elapsed = 150.0
 	game._update_timer()
 	check(game.timer_label.text == "TIME 0:30" and game.timer_label.modulate.g < 0.5, "Thirty seconds starts red warning")
+	check(game.timer_gauge.modulate * fill.bg_color == Color(1, 0.2, 0.2), "Gauge flashes bright red at 30 seconds")
+	check(game.timer_gauge.modulate * track.bg_color == Color(1, 0.2, 0.2, 0.25), "Track flashes translucent red")
 	game.elapsed = 150.36
 	game._update_timer()
 	check(game.timer_label.modulate == Color.WHITE and game.timer_gauge.value < 30.0, "Warning alternates white and red with falling gauge")
+	check(game.timer_gauge.modulate * fill.bg_color == Color.WHITE, "Gauge flashes white with digits")
+	game.elapsed = 150.71
+	game._update_timer()
+	check(game.timer_gauge.modulate * fill.bg_color == Color(1, 0.2, 0.2), "Red phase repeats")
 	var best_before: float = game.best_time
 	game.elapsed = 180.1
 	check(game._remaining_seconds() == 0, "Time bonus seconds cannot become negative")

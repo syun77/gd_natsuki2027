@@ -1,5 +1,7 @@
 extends Area2D
 ## Scene tile collectible; gum can reel it to the player's hand.
+const BONUS_SECONDS := 30
+const BONUS_COLOR := Color("79ffce")
 const ScorePopup = preload("res://scripts/score_popup.gd")
 const CollectionEffect = preload("res://scripts/one_up_collect_effect.gd")
 const IdleEffect = preload("res://scripts/one_up_idle_effect.gd")
@@ -29,10 +31,10 @@ func collect() -> void:
 	if is_collected:
 		return
 	is_collected = true
-	ScorePopup.spawn_text(self, "1UP")
+	var popup := ScorePopup.spawn_text(self, "+%d秒" % BONUS_SECONDS)
+	popup.add_theme_color_override("font_color", BONUS_COLOR)
 	_update_idle_visibility()
 	SoundEffects.play(&"item")
-	SoundEffects.play(&"one_up_voice")
 	var effect := CollectionEffect.new()
 	# Keep residue outside the scene tile so deleting the item does not delete it.
 	var host := get_parent()

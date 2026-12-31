@@ -136,13 +136,13 @@ func observe() -> void:
 		"target": str(game.get_path_to(gum.target)) if connected else "",
 		"endpoint": point(gum.endpoint()) if connected else null,
 		"path_length": gum.path.length if connected else 0.0,
-		"elapsed": game.elapsed, "lives": game.lives_remaining, "score": game.score
+		"elapsed": game.elapsed, "remaining_seconds": game._remaining_seconds(), "score": game.score
 	})
 	if game.debug_checkpoint_used:
 		finish("debug_checkpoint")
 		return
 	if game.game_over:
-		finish("time_up" if game.elapsed >= game.TIME_LIMIT else "game_over")
+		finish("time_up")
 		return
 	if game.dying or game.restarting:
 		finish("death" if game.dying else "restart")
@@ -203,7 +203,7 @@ func observe_course(pos: Vector2) -> void:
 		var panel = game.get_node_or_null("HUD/ClearResults")
 		if section != SECTIONS.size() or exit_tick < 0 or game.exit_door.active:
 			finish("incomplete_route")
-		elif not result.get("cleared", false) or result.get("debug", true) or result.elapsed >= game.TIME_LIMIT:
+		elif not result.get("cleared", false) or result.get("debug", true) or result.remaining_seconds <= 0:
 			finish("invalid_result")
 		elif panel == null or panel.data != result or result.caption != "STAGE CLEAR!":
 			finish("invalid_result")
@@ -233,7 +233,7 @@ func finish(reason: String) -> void:
 		summary["sections"] = ["opening"] + SECTIONS.values()
 	if full_run and is_instance_valid(game):
 		summary["result"] = game.result_data
-		summary["lives"] = game.lives_remaining
+		summary["remaining_seconds"] = game._remaining_seconds()
 		summary["exit_tick"] = exit_tick
 		if section < SECTIONS.size():
 			summary["next_section"] = SECTIONS.values()[section]

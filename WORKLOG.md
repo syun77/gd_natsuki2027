@@ -1,3 +1,15 @@
+## 時計の縮小と時間バー警告
+- Goal/status: 時計を48pxに縮小、残り30秒以下で時間バーを赤白点滅。実装・仕様同期・検証完了。
+- Completed/files: AGENTS.md、WORKLOG.md、game.gd、game.tscn、one_up.tscn、検証3件と仕様3件。緑のStyleBoxと赤の乗算で暗くなるため白地で色を切替。取得半径36pxは維持。
+- Verification: time_changes、one_up_collectibles、one_up_collect_effect、one_up_reel、time_attack（赤→白→赤、背景透明度、通常色復帰）とgit diff --check PASS。
+- Blockers/next: なし。追加作業なし。
+
+## ミスと時計の時間調整
+- Goal/status: 残機撤廃、トゲ・落下−30秒、時計＋30秒。実装・整理・検証完了。
+- Completed/files: Game、HUD、時計SVG、取得演出・音、MapEdit、MCP、回帰テスト、AGENTS.md、specs/time-adjustments.mdと関連仕様。Foods配置ID維持、上限なし、記録用elapsedは独立。
+- Verification: Godot 4.8でtime_changes（4連続ミス、180秒超の得点含む）、time_attack（閉扉音のため実時間）、one_up 3件、music_note_pickup、sound_effects、checkpoints、spikes、replay、stage_exit、pause_menuの12件再実行PASS。MapEdit全マップPASS。SVG取込と「秒」字形確認。MCP test_stdio.py 30/60/144全完走、残147秒・3140点。git diff --check PASS。
+- Blockers/next: なし。headlessで証明書、終了時のリソースと一部記録保存の警告あり。実機確認時は取得・復帰時の表示を確認する。
+
 ## 画面外の演出更新の軽量化
 
 - Goal/status: 画面外の常設演出停止、復帰、物理・表示比較と本編計測完了。

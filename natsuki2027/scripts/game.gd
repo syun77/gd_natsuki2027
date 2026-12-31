@@ -9,10 +9,10 @@ const Settings = preload("res://scripts/game_settings.gd")
 const TIME_ATTACK_RECORD := "user://time_attack_sprint.cfg"
 const SPIKE_LAYER := 64
 const RESPAWN_META := &"checkpoint_respawn"
-const INITIAL_LIVES := 3
+const MISS_PENALTY := 30
 const CLEAR_BONUS := 1000
 const TIME_BONUS_PER_SECOND := 10
-const TIME_LIMIT := 180.0
+const INITIAL_TIME_LIMIT := 180.0
 const TIME_WARNING := 30.0
 var stage_visuals := preload("res://scripts/stage_visuals.gd").new()
 var active_checkpoint: NodePath
@@ -20,23 +20,23 @@ var active_checkpoint: NodePath
 @export var stage_scene: PackedScene
 @export var stage_width := 5120
 @export var fall_restart_offset := 0.0
+var time_limit := INITIAL_TIME_LIMIT
 var elapsed := 0.0
 var best_time := 0.0
 var debug_checkpoint_used := false
 var timer_label: Label
 var timer_gauge: ProgressBar
+var normal_gauge_color: Color
 var collected_items: Dictionary = {}
 var note_count := 0
 var star_count := 0
 var new_best := false
 var result_data: Dictionary = {}
 var score := 0
-var lives_remaining := INITIAL_LIVES
 var dying := false
 var game_over := false
 var death_voice: AudioStreamPlayer
-var lives_label: Label
-var lives_blink: Tween
+var time_feedback: Tween
 var cleared := false
 var exit_door: Sprite2D
 var entrance: Sprite2D
@@ -113,17 +113,19 @@ func _setup_timer() -> void:
 	if record.load(TIME_ATTACK_RECORD) == OK:
 		best_time = record.get_value("record", "seconds", 0.0)
 	timer_gauge = $HUD/TimeGauge
+	normal_gauge_color = timer_gauge.modulate
 	_update_timer()
 
 func _update_timer() -> void:
-	var remaining := maxf(TIME_LIMIT - elapsed, 0.0)
+	var remaining := _remaining_time()
 	var seconds := _remaining_seconds()
 	timer_label.text = "%sTIME %d:%02d" % ["DEBUG " if debug_checkpoint_used else "", seconds / 60, seconds % 60]
+	timer_gauge.max_value = maxf(INITIAL_TIME_LIMIT, time_limit)
 	timer_gauge.value = remaining
 	var warning := remaining <= TIME_WARNING
 	var red_phase := int(floor((TIME_WARNING - remaining) / 0.35)) % 2 == 0
 	timer_label.modulate = Color(1.0, 0.2, 0.2) if warning and red_phase else Color.WHITE
-	timer_gauge.modulate = Color(1.0, 0.2, 0.2) if warning else Color.WHITE
+	timer_gauge.modulate = timer_label.modulate if warning else normal_gauge_color
 
 func _finish_time_attack() -> void:
 	if debug_checkpoint_used:
@@ -147,10 +149,7 @@ func _setup_pickups() -> void:
 			score = saved.get("score", 0)
 			note_count = saved.get("note_count", 0)
 			star_count = saved.get("star_count", 0)
-			lives_remaining = saved.get("lives_remaining", INITIAL_LIVES)
 	$HUD/Score.text = "SCORE: %d" % score
-	lives_label = $HUD/Lives
-	_update_lives()
 	_register_pickups($TheaterStage)
 
 func _register_pickups(host: Node) -> void:
@@ -178,7 +177,7 @@ func _collect_pickup(key: String, item: Node) -> void:
 		return
 	collected_items[key] = true
 	if item is OneUpCollectible:
-		_add_life()
+		_change_time(OneUpCollectible.BONUS_SECONDS)
 	else:
 		if item.kind == ContactPickup.Kind.NOTE:
 			note_count += 1
@@ -186,25 +185,20 @@ func _collect_pickup(key: String, item: Node) -> void:
 			star_count += 1
 		_add_score(item.points)
 
-func _add_life() -> void:
-	lives_remaining += 1
-	_update_lives()
+func _change_time(seconds: int) -> void:
+	time_limit += seconds
+	_update_timer()
+	_show_time_change(seconds)
 
-func _update_lives() -> void:
-	lives_label.text = "LIFE × %d" % maxi(lives_remaining - 1, 0)
-	if lives_remaining <= 1:
-		if lives_blink == null:
-			lives_label.modulate = Color(1.0, 0.2, 0.2)
-			lives_blink = create_tween().set_loops()
-			lives_blink.tween_interval(0.35)
-			lives_blink.tween_property(lives_label, "modulate", Color.WHITE, 0.0)
-			lives_blink.tween_interval(0.35)
-			lives_blink.tween_property(lives_label, "modulate", Color(1.0, 0.2, 0.2), 0.0)
-	else:
-		if lives_blink != null:
-			lives_blink.kill()
-			lives_blink = null
-		lives_label.modulate = Color.WHITE
+func _show_time_change(seconds: int) -> void:
+	var label: Label = $HUD/TimeChange
+	label.text = "%+d秒" % seconds
+	label.modulate = OneUpCollectible.BONUS_COLOR if seconds > 0 else Color("ff756e")
+	if time_feedback:
+		time_feedback.kill()
+	time_feedback = create_tween()
+	time_feedback.tween_interval(0.65)
+	time_feedback.tween_property(label, "modulate:a", 0.0, 0.35)
 
 func can_collect() -> bool:
 	return not (dying or game_over or cleared or restarting or (is_instance_valid(exit_door) and exit_door.started))
@@ -337,18 +331,18 @@ func _physics_process(delta: float) -> void:
 		if not entrance.active:
 			gum.show()
 		return
-	elapsed = minf(elapsed + delta, TIME_LIMIT)
+	elapsed = minf(elapsed + delta, time_limit)
 	_update_timer()
-	if elapsed >= TIME_LIMIT:
-		_show_game_over("TIME UP")
+	if elapsed >= time_limit:
+		_show_game_over()
 		return
 	if is_instance_valid(death_effect):
 		if death_effect.step(delta):
-			_finish_death()
+			restart(true)
 		return
 	if player.position.y > settings.restart_y + fall_restart_offset:
 		if _begin_death():
-			_finish_death()
+			restart(true)
 		return
 	var previous_shape_transform: Transform2D = player_shape.global_transform
 	if _touches_spikes(previous_shape_transform, Vector2.ZERO):
@@ -396,6 +390,9 @@ func _setup_checkpoints() -> void:
 	if debug_checkpoint_used:
 		suppress_gameplay_tick = true
 	elapsed = saved.get("elapsed", 0.0)
+	time_limit = saved.get("time_limit", INITIAL_TIME_LIMIT)
+	if saved.get("miss", false):
+		_show_time_change(-MISS_PENALTY)
 	var checkpoint = get_node_or_null(saved.get("checkpoint", NodePath()))
 	if checkpoint != null and checkpoint.get_parent() == checkpoints:
 		active_checkpoint = get_path_to(checkpoint)
@@ -429,19 +426,15 @@ func _begin_death() -> bool:
 	if dying or game_over or cleared or restarting or exit_door.started:
 		return false
 	dying = true
-	lives_remaining -= 1
-	_update_lives()
+	_change_time(-MISS_PENALTY)
 	death_voice = SoundEffects.play(&"dead")
 	death_voice.process_mode = Node.PROCESS_MODE_ALWAYS
+	if elapsed >= time_limit:
+		_show_game_over()
+		return false
 	return true
 
-func _finish_death() -> void:
-	if lives_remaining > 0:
-		restart(true)
-	else:
-		_show_game_over()
-
-func _show_game_over(caption := "GAME OVER") -> void:
+func _show_game_over() -> void:
 	if game_over or cleared:
 		return
 	game_over = true
@@ -452,7 +445,7 @@ func _show_game_over(caption := "GAME OVER") -> void:
 	pause_menu.close()
 	pause_menu.set_process_input(false)
 	get_tree().paused = true
-	gum.detach("GAME OVER")
+	gum.detach("TIME UP")
 	gum.hide()
 	player.reset_motion()
 	player.hide()
@@ -462,13 +455,13 @@ func _show_game_over(caption := "GAME OVER") -> void:
 	if get_tree().has_meta(RESPAWN_META):
 		get_tree().remove_meta(RESPAWN_META)
 	if is_instance_valid(death_voice) and death_voice.playing:
-		death_voice.finished.connect(_present_game_over_results.bind(caption), CONNECT_ONE_SHOT)
+		death_voice.finished.connect(_present_game_over_results, CONNECT_ONE_SHOT)
 	else:
-		_present_game_over_results(caption)
+		_present_game_over_results()
 
-func _present_game_over_results(caption: String) -> void:
+func _present_game_over_results() -> void:
 	if not restarting:
-		_present_results(caption)
+		_present_results("TIME UP")
 
 func restart(from_checkpoint := false) -> void:
 	if restarting:
@@ -483,7 +476,7 @@ func restart(from_checkpoint := false) -> void:
 			"scene": scene_file_path, "checkpoint": active_checkpoint, "elapsed": elapsed,
 			"debug_checkpoint_used": debug_checkpoint_used,
 			"collected_items": collected_items.duplicate(), "score": score,
-			"lives_remaining": lives_remaining, "note_count": note_count, "star_count": star_count,
+			"time_limit": time_limit, "miss": dying, "note_count": note_count, "star_count": star_count,
 		})
 	elif get_tree().has_meta(RESPAWN_META):
 		get_tree().remove_meta(RESPAWN_META)
@@ -567,8 +560,11 @@ func return_to_title() -> void:
 	gum.detach("TITLE")
 	get_tree().call_deferred("change_scene_to_file", "res://scenes/title.tscn")
 
+func _remaining_time() -> float:
+	return maxf(time_limit - elapsed, 0.0)
+
 func _remaining_seconds() -> int:
-	return ceili(maxf(TIME_LIMIT - elapsed, 0.0))
+	return ceili(_remaining_time())
 
 func _clear_stage() -> void:
 	if cleared or game_over or restarting:

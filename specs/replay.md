@@ -10,7 +10,7 @@
 - 既存の `user://latest_replay.dat` は削除しない。
 - `scenes/replay.tscn` を直接実行した場合もタイトルへ戻る。
 
-タイトルのゴールによる開始、ゲーム操作、クリア結果、得点、残機、通常のベストタイム保存は利用できる。入力のみを保存する方式への切替は行っていない。
+タイトルのゴールによる開始、ゲーム操作、クリア結果、得点、残り時間、通常のベストタイム保存は利用できる。入力のみを保存する方式への切替は行っていない。
 
 再生シーンと描画スナップショット実装はコード内に保持するが、公開入口は同じgateで停止する。診断用の形式検証・描画収集helperを直接呼ぶことは可能で、通常ゲームからの記録には使わない。無効化のために保存形式や既存データを変換しない。
 
@@ -18,6 +18,6 @@
 
 `tools/verify_replay.gd` は無効化時に、起動loader／記録callback停止、既存データを読まないこと、タイトル／ポーズの再生無効、直接signalやシーン起動からの再生禁止、クリア／リトライ後の記録なし、既存保存bytes不変と新規保存なしを確認する。試験保存先は/tmpで通常データを変更しない。
 
-`verify_time_attack.gd` と `verify_pause_menu.gd` はゲーム開始、クリア結果、通常ポーズ操作を回帰確認する。`verify_lives.gd` は死亡／残機処理を確認する。
+`verify_time_attack.gd` と `verify_pause_menu.gd` はゲーム開始、クリア結果、通常ポーズ操作を回帰確認する。`verify_time_changes.gd` は死亡／時間調整処理を確認する。
 
 容量分析は [replay-size-analysis.md](replay-size-analysis.md)、入力方式の実験結果は [input-only-replay-verification.md](input-only-replay-verification.md) を参照。

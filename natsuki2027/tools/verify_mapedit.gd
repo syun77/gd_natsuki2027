@@ -23,7 +23,7 @@ func verify() -> void:
 		assert((stage.get_node("GumPassBarriers") as TileMapLayer).collision_enabled)
 		assert((stage.get_node("OneWayPlatforms") as TileMapLayer).collision_enabled)
 		assert(before.layers.Foods.palette.size() == 11)
-		assert(before.layers.Foods.labels.has("1UP"))
+		assert(before.layers.Foods.labels.has("+30秒"))
 		assert(not before.layers.Foods.labels.has(""))
 		assert(before.layers.Baguettes.labels == ["フランスパン"])
 		assert(before.layers.MusicNotes.labels == ["音符"])

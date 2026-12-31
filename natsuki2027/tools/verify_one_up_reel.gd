@@ -70,7 +70,7 @@ func verify() -> void:
 		previous_distance = distance
 	check(not is_instance_valid(item), "Reaching hand collects item")
 	var popup := root.get_node_or_null("ScorePopup") as Label
-	check(popup != null and popup.text == "1UP", "Gum collection displays 1UP")
+	check(popup != null and popup.text == "+30秒", "Gum collection displays +30秒")
 	check(get_nodes_in_group("one_up_collect_effects").size() == 1, "Successful reel spawns collection burst")
 	check(player.one_up_jump_available and gum.state == gum.State.READY, "Successful collection grants jump and restores ready")
 	Input.action_release("jump")

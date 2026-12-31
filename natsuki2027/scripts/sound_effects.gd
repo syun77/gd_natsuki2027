@@ -9,7 +9,6 @@ var clips: Dictionary[StringName, AudioStreamWAV] = {
 	&"dead": load("res://assets/sounds/dead.wav"),
 	&"hit": load("res://assets/sounds/hit.wav"),
 	&"score_item": load("res://assets/sounds/item3.wav"),
-	&"one_up_voice": load("res://assets/sounds/vo_1up.wav"),
 	&"item": load("res://assets/sounds/item.wav"),
 	&"jump": load("res://assets/sounds/jump.wav"),
 	&"landing": load("res://assets/sounds/landing.wav"),
@@ -26,7 +25,7 @@ func play(cue: StringName) -> AudioStreamPlayer:
 		oldest.queue_free()
 	var voice := AudioStreamPlayer.new()
 	voice.stream = clips[cue]
-	voice.bus = &"DUCKING" if cue in [&"checkpoint_voice", &"dead", &"one_up_voice"] else &"Master"
+	voice.bus = &"DUCKING" if cue in [&"checkpoint_voice", &"dead"] else &"Master"
 	add_child(voice)
 	voice.finished.connect(voice.queue_free)
 	voice.play()

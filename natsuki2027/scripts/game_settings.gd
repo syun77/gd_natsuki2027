@@ -35,8 +35,8 @@ extends Resource
 ## Vertical climbing speed (px/s); zero disables grabbing.
 @export_range(0.0, 600.0) var ladder_speed := 120.0
 
-@export_group("OneUp Collection")
-## OneUp pull speed toward the frozen player's hand (px/s).
+@export_group("Time Item Collection")
+## Clock pull speed toward the frozen player's hand (px/s).
 @export_range(1.0, 4000.0) var one_up_reel_speed := 600.0
 
 @export_group("Player Double Jump")

@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/items/one_up.tscn" id="1"]
 
 [sub_resource type="TileSetScenesCollectionSource" id="Foods"]
-resource_name = "1UP"
+resource_name = "+30秒"
 scenes/0/scene = ExtResource("1")
 scenes/1/scene = ExtResource("1")
 scenes/2/scene = ExtResource("1")
